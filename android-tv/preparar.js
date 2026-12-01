@@ -29,6 +29,16 @@ if (!fs.existsSync(path.join(root, 'android'))) { run('npx', ['cap', 'add', 'and
 // 4. Ajustes para TV: manifiesto, íconos, banner
 fs.copyFileSync(path.join(root, 'overrides', 'AndroidManifest.xml'), path.join(root, 'android', 'app', 'src', 'main', 'AndroidManifest.xml'));
 rmrf(path.join(res, 'mipmap-anydpi-v26'));
+// Reproductor nativo (ExoPlayer): clases Java + dependencias
+var javaDir = path.join(root, 'android', 'app', 'src', 'main', 'java', 'com', 'softmasterscol', 'zintonia');
+fs.mkdirSync(javaDir, { recursive: true });
+copyDir(path.join(root, 'overrides', 'java'), javaDir);
+var gradleFile = path.join(root, 'android', 'app', 'build.gradle');
+var g = fs.readFileSync(gradleFile, 'utf8');
+if (g.indexOf('media3-exoplayer') < 0) {
+  g = g.replace(/dependencies\s*\{/, "dependencies {\n    implementation 'androidx.media3:media3-exoplayer:1.5.1'\n    implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'\n    implementation 'androidx.media3:media3-ui:1.5.1'");
+  fs.writeFileSync(gradleFile, g);
+}
 copyDir(path.join(root, 'overrides', 'res'), res);
 console.log('[OK] Ajustes de Android TV aplicados');
 

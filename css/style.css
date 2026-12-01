@@ -145,3 +145,7 @@ label{display:block;margin:16px 0 8px;font-weight:600;color:#C9C2EA}
 .plg{position:relative;overflow:hidden;width:38px;height:38px;line-height:38px;margin-right:12px;border-radius:8px;background:#2E2563;text-align:center;font-size:14px;font-weight:700;color:#A99BFF;flex:none}
 
 .pdbg{position:absolute;right:24px;top:24px;padding:6px 14px;border-radius:8px;background:rgba(0,0,0,.7);color:#A3E635;font-size:20px;font-weight:700}
+
+/* Android: video nativo detras del WebView */
+html.nat,body.nat,html.nat #player,body.nat #player{background:transparent}
+body.nat #video{display:none}

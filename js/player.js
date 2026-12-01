@@ -9,6 +9,34 @@
 
   function video() { return $('video'); }
 
+  /* Android: reproductor nativo ExoPlayer (plugin ZPlayer). En webOS se usa el <video>. */
+  function nat() {
+    var C = window.Capacitor;
+    return (C && C.Plugins && C.Plugins.ZPlayer) ? C.Plugins.ZPlayer : null;
+  }
+  function natMode(on) {
+    var b = document.body, h = document.documentElement;
+    if (on) { Z.addClass(b, 'nat'); Z.addClass(h, 'nat'); } else { Z.removeClass(b, 'nat'); Z.removeClass(h, 'nat'); }
+  }
+  var natBound = false;
+  function bindNative() {
+    var N = nat();
+    if (!N || natBound) { return; }
+    natBound = true;
+    N.addListener('state', function (e) {
+      if (!Z.pl.open) { return; }
+      if (e.state === 'ready') {
+        if (Z.pl.stallTimer) { window.clearTimeout(Z.pl.stallTimer); Z.pl.stallTimer = null; }
+        message('');
+      } else if (e.state === 'buffering') { message('Cargando...', true); }
+    });
+    N.addListener('error', function (e) {
+      if (!Z.pl.open) { return; }
+      if (!Z.pl.retried) { Z.pl.retried = true; load(Z.pl.list[Z.pl.idx]); return; }
+      fail('No se pudo reproducir este canal (' + (e.message || 'error') + '). Prueba otro con CH+ / CH-.');
+    });
+  }
+
   // Formatos de imagen: contain = original, cover = llenar (recorta), fill = estirar
   var ASPECTS = [
     { fit: 'contain', name: 'Formato: Original' },
@@ -19,6 +47,7 @@
     var a = ASPECTS[Z.pl.aspect || 0], v = video();
     v.style.objectFit = a.fit;
     v.style['object-fit'] = a.fit;
+    if (nat()) { try { nat().setAspect({ fit: a.fit }); } catch (e0) { /* nada */ } }
     if (toast) { message(a.name, false); window.setTimeout(function () { message(''); }, 1500); }
   }
   Z.cycleAspect = function () {
@@ -54,6 +83,7 @@
   function stopVideo() {
     var v = video();
     if (Z.pl.stallTimer) { window.clearTimeout(Z.pl.stallTimer); Z.pl.stallTimer = null; }
+    if (nat()) { try { nat().stop(); } catch (e3) { /* nada */ } }
     try { v.pause(); } catch (e) { /* nada */ }
     v.removeAttribute('src');
     try { v.load(); } catch (e2) { /* nada */ }
@@ -71,6 +101,17 @@
     message('Cargando ' + ch.name + '...', true);
     showUi();
     stopVideo();
+    if (nat()) {
+      bindNative();
+      natMode(true);
+      nat().setAspect({ fit: ASPECTS[Z.pl.aspect || 0].fit });
+      nat().play({ url: ch.url });
+      Z.pl.stallTimer = window.setTimeout(function () {
+        if (!Z.pl.retried) { Z.pl.retried = true; load(ch); }
+        else { fail('El canal tarda demasiado en cargar. Prueba otro con CH+ / CH-.'); }
+      }, 20000);
+      return;
+    }
     v.src = ch.url;
     var p;
     try { p = v.play(); if (p && p.catch) { p.catch(function () { /* se maneja con eventos */ }); } } catch (e) { /* nada */ }
@@ -97,6 +138,7 @@
 
   Z.closePlayer = function () {
     stopVideo();
+    natMode(false);
     Z.pl.open = false;
     Z.pl.panel = false;
     Z.addClass($('player'), 'hidden');
@@ -180,6 +222,7 @@
     if (k === 'chup' || k === 'up') { Z.zap(1); return true; }
     if (k === 'chdown' || k === 'down') { Z.zap(-1); return true; }
     if (k === 'ok' || k === 'right' || k === 'blue') { openPanel(); return true; }
+    if (nat() && (k === 'toggle' || k === 'pause' || k === 'play')) { Z.pl.paused = (k === 'toggle') ? !Z.pl.paused : (k === 'pause'); nat().pause({ pause: Z.pl.paused }); return true; }
     if (k === 'toggle') { if (video().paused) { video().play(); } else { video().pause(); } return true; }
     if (k === 'pause') { video().pause(); return true; }
     if (k === 'play') { video().play(); return true; }
