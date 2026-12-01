@@ -1,0 +1,13 @@
+{
+  "id": "com.softmasterscol.zintonia",
+  "version": "0.1.0",
+  "vendor": "SoftmastersCol",
+  "type": "web",
+  "main": "index.html",
+  "title": "Zintonia",
+  "icon": "icon80.png",
+  "largeIcon": "icon130.png",
+  "bgColor": "#0C0A1A",
+  "resolution": "1280x720",
+  "disallowScrolling": true
+}

@@ -1,0 +1,40 @@
+{
+  "name": "Zintonia",
+  "id": "zintonia",
+  "brand": "SoftmastersCol",
+  "type": "app-tv",
+  "version": "0.1.0",
+  "status": "en-desarrollo",
+  "platforms": {
+    "lg-webos": "mvp",
+    "android-tv": "mvp-sin-probar",
+    "fire-tv": "mvp-sin-probar",
+    "roku": "pendiente"
+  },
+  "appId": "com.softmasterscol.zintonia",
+  "actions": [
+    {
+      "label": "Empaquetar .ipk",
+      "run": "herramientas\\empaquetar.bat"
+    },
+    {
+      "label": "Instalar en TV LG",
+      "run": "herramientas\\instalar_en_tv.bat"
+    },
+    {
+      "label": "Probar en el PC",
+      "run": "herramientas\\probar_en_pc.bat"
+    },
+    {
+      "label": "Android: crear APK",
+      "run": "herramientas\\android_compilar.bat"
+    },
+    {
+      "label": "Android: instalar en TV box por red",
+      "run": "herramientas\\android_instalar.bat"
+    }
+  ],
+  "reminders": [
+    "Extender Modo Desarrollador del TV LG periodicamente"
+  ]
+}

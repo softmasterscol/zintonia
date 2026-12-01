@@ -1,0 +1,25 @@
+# Zintonia (SoftmastersCol)
+Reproductor de listas M3U para TV. La app sale VACIA: el usuario agrega su propia lista.
+Diferencial: busqueda tolerante (sin tildes, con errores, cualquier orden; nombre/grupo/numero).
+
+## Estructura
+- index.html, appinfo.json, css/, js/, fonts/, img/, icon80.png, icon130.png  -> la app
+- js/lib.js (M3U + busqueda), nav.js (control remoto), views.js (pantallas), player.js, main.js
+- herramientas/ -> .bat para empaquetar, instalar en el TV y probar en el PC
+- tests/test-lib.js -> `node tests/test-lib.js`
+- pruebas/lista-prueba.m3u -> lista de ejemplo (NO va dentro de la app)
+
+## Regla importante
+Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
+
+## Instalar en el TV LG
+1. TV: app "Developer Mode" -> ON, Key Server ON, anotar IP.
+2. PC: `npm install -g @webos-tools/cli` (una vez).
+3. Doble clic en herramientas\instalar_en_tv.bat.
+
+## Android TV / Fire TV / Onn (android-tv/)
+- Mismo codigo web envuelto con Capacitor. `herramientas\android_compilar.bat` genera `dist\Zintonia-android.apk`.
+- Requiere: Node.js y Android Studio (abrirlo una vez para que instale el SDK).
+- `herramientas\android_instalar.bat` lo instala por red (depuracion ADB activada en el equipo) o copia el APK por USB.
+- android-tv/android y android-tv/www se regeneran solos: no editar a mano. Cambios de TV en android-tv/overrides.
+- Minimo Android 7 (API 24).

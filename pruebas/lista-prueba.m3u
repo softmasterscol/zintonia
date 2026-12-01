@@ -1,0 +1,10 @@
+#EXTM3U
+#EXTINF:-1 tvg-chno="1" tvg-logo="" group-title="Noticias",Canal Uno Noticias
+https://example.com/uno.m3u8
+#EXTINF:-1 group-title="Deportes, Fútbol",ESPN Fútbol Colombia
+https://example.com/espn.m3u8
+#EXTINF:-1 group-title="Películas",Cine Acción HD
+https://example.com/cine.m3u8
+#EXTINF:-1,Caricaturas Niños
+#EXTGRP:Infantil
+https://example.com/ninos.m3u8

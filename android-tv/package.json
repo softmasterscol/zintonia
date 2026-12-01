@@ -1,0 +1,14 @@
+{
+  "name": "zintonia-android",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Zintonia para Android TV / Fire TV / Onn (envoltorio Capacitor de la app web)",
+  "dependencies": {
+    "@capacitor/android": "8.3.7",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.3.7"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.3.7"
+  }
+}
