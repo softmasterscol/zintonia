@@ -1,3 +1,20 @@
+/* Ajuste de pantalla: la app está diseñada a 1280x720; se escala a la ventana real (Android TV). */
+(function () {
+  function fit() {
+    var w = window.innerWidth || 1280, h = window.innerHeight || 720;
+    var k = Math.min(w / 1280, h / 720), b = document.body;
+    if (!b) { return; }
+    if (Math.abs(k - 1) < 0.01) { b.style.webkitTransform = b.style.transform = ''; b.style.left = b.style.top = '0px'; return; }
+    b.style.position = 'absolute';
+    b.style.webkitTransformOrigin = b.style.transformOrigin = '0 0';
+    b.style.webkitTransform = b.style.transform = 'scale(' + k + ')';
+    b.style.left = Math.round((w - 1280 * k) / 2) + 'px';
+    b.style.top = Math.round((h - 720 * k) / 2) + 'px';
+  }
+  window.addEventListener('resize', fit);
+  window.addEventListener('load', fit);
+  fit();
+})();
 /* Zintonia - arranque y manejo del control remoto. ES5. */
 (function () {
   'use strict';

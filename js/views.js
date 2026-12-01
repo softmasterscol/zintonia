@@ -5,7 +5,7 @@
 
   Z.state = { view: 'home', q: '', group: '' };
   Z.srcs = {};
-  Z.version = '0.2.0';
+  Z.version = '0.2.1';
 
   function $(id) { return document.getElementById(id); }
   var esc = Z.esc;

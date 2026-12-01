@@ -13,7 +13,7 @@ function run(cmd, args) {
 
 // 1. Copiar SOLO lo que usa la app (sin pruebas, herramientas, dist...)
 rmrf(www); fs.mkdirSync(www);
-['index.html', 'css', 'js', 'fonts', 'img'].forEach(function (n) {
+['index.html', 'icon80.png', 'icon130.png', 'css', 'js', 'fonts', 'img'].forEach(function (n) {
   var s = path.join(app, n);
   if (fs.statSync(s).isDirectory()) { copyDir(s, path.join(www, n)); } else { fs.copyFileSync(s, path.join(www, n)); }
 });
