@@ -67,6 +67,14 @@
     return { name: name, attrs: attrs, group: attrs['group-title'] || '' };
   }
 
+  /* Separa la URL real de las cabeceras guardadas en el fragmento #zh= */
+  Z.splitUrl = function (u) {
+    var i = String(u).indexOf('#zh='), ua = '', ref = '', p;
+    if (i < 0) { return { url: u, ua: '', ref: '' }; }
+    try { p = decodeURIComponent(u.substring(i + 4)).split('\n'); ua = p[0] || ''; ref = p[1] || ''; } catch (e) { /* nada */ }
+    return { url: u.substring(0, i), ua: ua, ref: ref };
+  };
+
   Z.parseM3U = function (text, listId) {
     var lines = String(text).split(/\r?\n/), out = [], cur = null, n = 0, i, line, name;
     for (i = 0; i < lines.length; i++) {
@@ -77,8 +85,21 @@
         if (cur && !cur.group) { cur.group = line.substring(8).trim(); }
         continue;
       }
+      if (line.indexOf('#EXTVLCOPT:') === 0) {
+        // Cabeceras que pide el canal (iptv-org): agente de usuario y referer
+        var opt = line.substring(11), eq = opt.indexOf('=');
+        if (eq > 0 && cur) {
+          var key = opt.substring(0, eq).toLowerCase(), val = opt.substring(eq + 1).trim();
+          if (key === 'http-user-agent') { cur.ua = val; }
+          if (key === 'http-referrer' || key === 'http-referer') { cur.ref = val; }
+        }
+        continue;
+      }
       if (line.charAt(0) === '#') { continue; }
       n++;
+      if (cur && (cur.ua || cur.ref)) {
+        line += '#zh=' + encodeURIComponent((cur.ua || '') + '\n' + (cur.ref || ''));
+      }
       name = cur ? (cur.name || cur.attrs['tvg-name'] || '') : '';
       if (!name) { name = 'Canal ' + n; }
       out.push({

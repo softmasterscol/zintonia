@@ -10,6 +10,11 @@ import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
+import androidx.media3.common.MimeTypes;
+import java.util.HashMap;
+import java.util.Map;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.AspectRatioFrameLayout;
@@ -26,18 +31,24 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class ZPlayerPlugin extends Plugin {
     private ExoPlayer player;
     private PlayerView view;
+    private DefaultHttpDataSource.Factory http;
 
     private void ensure() {
         if (player != null) { return; }
-        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+        http = new DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(15000)
             .setUserAgent("Mozilla/5.0 (Linux; Android 11) Zintonia/1.0");
         DefaultLoadControl load = new DefaultLoadControl.Builder()
             .setBufferDurationsMs(5000, 30000, 1500, 3000).build();
-        player = new ExoPlayer.Builder(getContext())
-            .setMediaSourceFactory(new DefaultMediaSourceFactory(http))
+        DefaultRenderersFactory renderers = new DefaultRenderersFactory(getContext())
+            .setEnableDecoderFallback(true)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON);
+        DefaultMediaSourceFactory msf = new DefaultMediaSourceFactory(http)
+            .setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(8));
+        player = new ExoPlayer.Builder(getContext(), renderers)
+            .setMediaSourceFactory(msf)
             .setLoadControl(load)
             .build();
         player.addListener(new Player.Listener() {
@@ -75,7 +86,21 @@ public class ZPlayerPlugin extends Plugin {
             public void run() {
                 ensure();
                 view.setVisibility(android.view.View.VISIBLE);
-                player.setMediaItem(MediaItem.fromUri(url));
+                String ua = call.getString("ua", "");
+                String ref = call.getString("ref", "");
+                boolean alt = Boolean.TRUE.equals(call.getBoolean("alt", false));
+                // Segundo intento: se presenta como VLC, que muchos servidores aceptan
+                if (ua == null || ua.length() == 0) {
+                    ua = alt ? "VLC/3.0.18 LibVLC/3.0.18" : "Mozilla/5.0 (Linux; Android 11) Zintonia/1.0";
+                }
+                http.setUserAgent(ua);
+                Map<String, String> h = new HashMap<String, String>();
+                if (ref != null && ref.length() > 0) { h.put("Referer", ref); }
+                http.setDefaultRequestProperties(h);
+                MediaItem.Builder mb = new MediaItem.Builder().setUri(url);
+                String low = url.toLowerCase();
+                if (low.contains(".m3u8")) { mb.setMimeType(MimeTypes.APPLICATION_M3U8); }
+                player.setMediaItem(mb.build());
                 player.prepare();
                 player.setPlayWhenReady(true);
                 call.resolve();

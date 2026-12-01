@@ -105,14 +105,15 @@
       bindNative();
       natMode(true);
       nat().setAspect({ fit: ASPECTS[Z.pl.aspect || 0].fit });
-      nat().play({ url: ch.url });
+      var su = Z.splitUrl(ch.url);
+      nat().play({ url: su.url, ua: su.ua, ref: su.ref, alt: !!Z.pl.retried });
       Z.pl.stallTimer = window.setTimeout(function () {
         if (!Z.pl.retried) { Z.pl.retried = true; load(ch); }
         else { fail('El canal tarda demasiado en cargar. Prueba otro con CH+ / CH-.'); }
       }, 20000);
       return;
     }
-    v.src = ch.url;
+    v.src = Z.splitUrl(ch.url).url;
     var p;
     try { p = v.play(); if (p && p.catch) { p.catch(function () { /* se maneja con eventos */ }); } } catch (e) { /* nada */ }
     Z.pl.stallTimer = window.setTimeout(function () {

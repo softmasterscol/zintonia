@@ -9,6 +9,12 @@ assert.strictEqual(chs.length, 4);
 assert.strictEqual(chs[1].group, 'Deportes, Fútbol');
 assert.strictEqual(chs[3].group, 'Infantil');
 assert.strictEqual(chs[0].num, '1');
+var vl = Z.parseM3U('#EXTM3U\n#EXTINF:-1,Canal X\n#EXTVLCOPT:http-referrer=https://a.com/\n#EXTVLCOPT:http-user-agent=Mozilla/5.0 X\nhttp://s.com/x.m3u8\n', 'l2');
+var sp = Z.splitUrl(vl[0].url);
+assert.strictEqual(sp.url, 'http://s.com/x.m3u8');
+assert.strictEqual(sp.ref, 'https://a.com/');
+assert.strictEqual(sp.ua, 'Mozilla/5.0 X');
+assert.strictEqual(Z.splitUrl(chs[0].url).url, chs[0].url);
 Z.data.channels = chs.map(Z.index);
 function names(q, g) { return Z.search(q, g).items.map(function (i) { return i.ch.name; }); }
 assert.deepStrictEqual(names('futbol'), ['ESPN Fútbol Colombia']);
