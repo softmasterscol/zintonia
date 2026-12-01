@@ -147,6 +147,11 @@
       });
     }
     Z.showView('home');
+    // Lista de prueba (solo si el APK trae seed.js): se agrega una vez, cuando no hay listas.
+    if (window.ZSEED && !Z.store.get('seeded', false) && !Z.data.lists.length) {
+      Z.store.set('seeded', true);
+      Z.addList(window.ZSEED.name, window.ZSEED.url, function () { Z.loadAll(); Z.showView('home', true); });
+    }
   }
 
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot, false); }

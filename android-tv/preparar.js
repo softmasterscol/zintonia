@@ -17,6 +17,8 @@ rmrf(www); fs.mkdirSync(www);
   var s = path.join(app, n);
   if (fs.statSync(s).isDirectory()) { copyDir(s, path.join(www, n)); } else { fs.copyFileSync(s, path.join(www, n)); }
 });
+var seedSrc = path.join(root, 'seed', 'seed.js');
+if (fs.existsSync(seedSrc)) { fs.copyFileSync(seedSrc, path.join(www, 'js', 'seed.js')); }
 console.log('[OK] App web copiada a www/');
 
 // 2. Dependencias
