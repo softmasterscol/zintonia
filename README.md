@@ -23,3 +23,9 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
 - `herramientas\android_instalar.bat` lo instala por red (depuracion ADB activada en el equipo) o copia el APK por USB.
 - android-tv/android y android-tv/www se regeneran solos: no editar a mano. Cambios de TV en android-tv/overrides.
 - Minimo Android 7 (API 24).
+
+## Descarga del APK Android (Downloader)
+
+- Código de Downloader: **2557242** (aftv.news/2557242)
+- Apunta a: https://github.com/softmasterscol/zintonia/releases/download/apk-latest/Zintonia-android.apk
+- El enlace es fijo: cada push a `main` recompila y reemplaza el APK.
