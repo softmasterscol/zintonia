@@ -11,6 +11,13 @@
     b.style.left = Math.round((w - 1280 * k) / 2) + 'px';
     b.style.top = Math.round((h - 720 * k) / 2) + 'px';
   }
+  function info() {
+    var d = document.getElementById('zinfo');
+    if (!d) { d = document.createElement('div'); d.id = 'zinfo'; d.style.cssText = 'position:absolute;left:10px;bottom:4px;font-size:13px;color:#A3E635;z-index:99'; document.body.appendChild(d); }
+    d.textContent = 'v' + (window.Z && Z.version) + ' ventana ' + window.innerWidth + 'x' + window.innerHeight + ' pantalla ' + screen.width + 'x' + screen.height + ' dpr ' + window.devicePixelRatio;
+  }
+  window.addEventListener('resize', function () { fit(); info(); });
+  window.addEventListener('load', info);
   window.addEventListener('resize', fit);
   window.addEventListener('load', fit);
   fit();
