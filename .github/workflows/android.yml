@@ -20,6 +20,10 @@ jobs:
       - name: Preparar proyecto Android
         working-directory: android-tv
         run: node preparar.js
+      - name: Usar llave de firma fija
+        run: |
+          mkdir -p ~/.android
+          cp android-tv/firma/debug.keystore ~/.android/debug.keystore
       - name: Compilar APK
         working-directory: android-tv/android
         run: |
