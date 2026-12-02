@@ -32,6 +32,29 @@ public class ZPlayerPlugin extends Plugin {
     private ExoPlayer player;
     private PlayerView view;
     private DefaultHttpDataSource.Factory http;
+    private MediaItem current;
+    private int reconnects = 0;
+    private long lastReconnect = 0;
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /* Reconecta el directo sin molestar al usuario (el servidor cerro la conexion o hubo un corte). */
+    private boolean reconnect() {
+        long now = System.currentTimeMillis();
+        if (now - lastReconnect > 60000) { reconnects = 0; }
+        if (current == null || reconnects >= 8) { return false; }
+        reconnects++;
+        lastReconnect = now;
+        final MediaItem item = current;
+        handler.postDelayed(new Runnable() {
+            public void run() {
+                if (player == null || current != item) { return; }
+                player.setMediaItem(item);
+                player.prepare();
+                player.setPlayWhenReady(true);
+            }
+        }, 800);
+        return true;
+    }
 
     private void ensure() {
         if (player != null) { return; }
@@ -41,7 +64,7 @@ public class ZPlayerPlugin extends Plugin {
             .setReadTimeoutMs(15000)
             .setUserAgent("Mozilla/5.0 (Linux; Android 11) Zintonia/1.0");
         DefaultLoadControl load = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(5000, 30000, 1500, 3000).build();
+            .setBufferDurationsMs(15000, 60000, 2000, 5000).setTargetBufferBytes(24 * 1024 * 1024).build();
         DefaultRenderersFactory renderers = new DefaultRenderersFactory(getContext())
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON);
@@ -54,6 +77,7 @@ public class ZPlayerPlugin extends Plugin {
         player.addListener(new Player.Listener() {
             @Override
             public void onPlaybackStateChanged(int state) {
+                if (state == Player.STATE_ENDED && reconnect()) { return; }
                 JSObject o = new JSObject();
                 o.put("state", state == Player.STATE_READY ? "ready"
                     : state == Player.STATE_BUFFERING ? "buffering"
@@ -62,6 +86,13 @@ public class ZPlayerPlugin extends Plugin {
             }
             @Override
             public void onPlayerError(PlaybackException error) {
+                int c = error.errorCode;
+                boolean io = c == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
+                    || (c >= 2000 && c < 3000 && c != PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+                        && c != PlaybackException.ERROR_CODE_IO_NO_PERMISSION
+                        && c != PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
+                    || c == PlaybackException.ERROR_CODE_TIMEOUT;
+                if (io && reconnect()) { return; }
                 JSObject o = new JSObject();
                 o.put("code", error.errorCode);
                 o.put("message", String.valueOf(error.getErrorCodeName()));
@@ -100,7 +131,9 @@ public class ZPlayerPlugin extends Plugin {
                 MediaItem.Builder mb = new MediaItem.Builder().setUri(url);
                 String low = url.toLowerCase();
                 if (low.contains(".m3u8")) { mb.setMimeType(MimeTypes.APPLICATION_M3U8); }
-                player.setMediaItem(mb.build());
+                current = mb.build();
+                reconnects = 0;
+                player.setMediaItem(current);
                 player.prepare();
                 player.setPlayWhenReady(true);
                 call.resolve();
@@ -112,6 +145,7 @@ public class ZPlayerPlugin extends Plugin {
     public void stop(final PluginCall call) {
         getActivity().runOnUiThread(new Runnable() {
             public void run() {
+                current = null;
                 if (player != null) { player.stop(); player.clearMediaItems(); }
                 if (view != null) { view.setVisibility(android.view.View.GONE); }
                 call.resolve();
