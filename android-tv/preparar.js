@@ -37,6 +37,11 @@ fs.mkdirSync(javaDir, { recursive: true });
 copyDir(path.join(root, 'overrides', 'java'), javaDir);
 var gradleFile = path.join(root, 'android', 'app', 'build.gradle');
 var g = fs.readFileSync(gradleFile, 'utf8');
+// versionCode creciente: sin esto Android no deja instalar encima de la version anterior
+var vcode = parseInt(process.env.GITHUB_RUN_NUMBER || '0', 10) || Math.floor(Date.now() / 60000);
+var vname = JSON.parse(fs.readFileSync(path.join(app, 'appinfo.json'), 'utf8')).version;
+g = g.replace(/versionCode\s+\d+/, 'versionCode ' + vcode).replace(/versionName\s+"[^"]*"/, 'versionName "' + vname + '"');
+fs.writeFileSync(gradleFile, g);
 if (g.indexOf('media3-exoplayer') < 0) {
   g = g.replace(/dependencies\s*\{/, "dependencies {\n    implementation 'androidx.media3:media3-exoplayer:1.5.1'\n    implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'\n    implementation 'androidx.media3:media3-ui:1.5.1'");
   fs.writeFileSync(gradleFile, g);
