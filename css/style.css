@@ -146,6 +146,15 @@ label{display:block;margin:16px 0 8px;font-weight:600;color:#C9C2EA}
 
 .pdbg{position:absolute;right:24px;top:24px;padding:6px 14px;border-radius:8px;background:rgba(0,0,0,.7);color:#A3E635;font-size:20px;font-weight:700}
 
-/* Android: video nativo detras del WebView */
-html.nat,body.nat,html.nat #player,body.nat #player{background:transparent}
-body.nat #video{display:none}
+/* Android: el video nativo se dibuja detrás de la página, que queda transparente */
+html.nv,html.nv body,html.nv #player,html.nv #video{background:transparent !important}
+html.nv #video{visibility:hidden}
+/* Nombres largos de canal: se cortan con "..." y no se meten debajo de la lista lateral */
+.ptop{box-sizing:border-box}
+.ptop>div:last-child{min-width:0;max-width:780px}
+.ptitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* La lista escondida no debe ensanchar la página (Android la encogía para que cupiera) */
+#stage,#player,#pui{overflow:hidden}
+.ppanel{box-sizing:border-box;width:420px;right:-440px;visibility:hidden;transition:right .2s,visibility .2s}
+.ppanel.on{right:0;visibility:visible}
+.phint{font-size:15px;color:#A3E635;margin:-6px 0 12px}

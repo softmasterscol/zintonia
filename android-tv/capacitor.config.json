@@ -8,9 +8,12 @@
     "cleartext": true
   },
   "plugins": {
-    "CapacitorHttp": { "enabled": true }
+    "CapacitorHttp": {
+      "enabled": true
+    }
   },
   "android": {
     "allowMixedContent": true
-  }
+  },
+  "loggingBehavior": "none"
 }

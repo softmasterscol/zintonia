@@ -3,11 +3,11 @@
   "id": "zintonia",
   "brand": "SoftmastersCol",
   "type": "app-tv",
-  "version": "0.1.0",
+  "version": "0.3.5",
   "status": "en-desarrollo",
   "platforms": {
     "lg-webos": "mvp",
-    "android-tv": "mvp-sin-probar",
+    "android-tv": "mvp-probado-en-tvbox",
     "fire-tv": "mvp-sin-probar",
     "roku": "pendiente"
   },

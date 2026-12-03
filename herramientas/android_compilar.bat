@@ -5,11 +5,17 @@ cd /d "%~dp0..\android-tv"
 where node >nul 2>nul
 if errorlevel 1 ( echo [ERROR] Falta Node.js. Instalalo desde nodejs.org y vuelve a abrir. & pause & exit /b 1 )
 
-REM Java: el que trae Android Studio
+REM Java 21: primero el de la carpeta Android del usuario, si no el que trae Android Studio
+if not defined JAVA_HOME (
+  if exist "%LOCALAPPDATA%\Android\jdk-21\bin\java.exe" set "JAVA_HOME=%LOCALAPPDATA%\Android\jdk-21"
+)
 if not defined JAVA_HOME (
   if exist "%ProgramFiles%\Android\Android Studio\jbr\bin\java.exe" set "JAVA_HOME=%ProgramFiles%\Android\Android Studio\jbr"
 )
 if not defined JAVA_HOME ( echo [ERROR] No encuentro Java. Instala Android Studio ^(developer.android.com/studio^) y abrelo una vez. & pause & exit /b 1 )
+
+REM Java falla si su carpeta temporal tiene espacios (ej. "Inge Geo"): usamos una sin espacios
+if not defined JAVA_TOOL_OPTIONS set "JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=%PUBLIC%"
 
 REM SDK de Android
 if not defined ANDROID_HOME (
@@ -27,7 +33,7 @@ set "SDKP=%ANDROID_HOME:\=/%"
 
 echo [..] Compilando el APK ^(la primera vez baja cosas y tarda varios minutos^)...
 cd android
-call gradlew.bat assembleDebug
+call "%CD%\gradlew.bat" assembleDebug
 if errorlevel 1 ( echo [ERROR] Fallo la compilacion. Mandame foto de este mensaje. & pause & exit /b 1 )
 cd ..
 

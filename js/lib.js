@@ -67,16 +67,28 @@
     return { name: name, attrs: attrs, group: attrs['group-title'] || '' };
   }
 
-  /* Separa la URL real de las cabeceras guardadas en el fragmento #zh= */
-  Z.splitUrl = function (u) {
-    var i = String(u).indexOf('#zh='), ua = '', ref = '', p;
-    if (i < 0) { return { url: u, ua: '', ref: '' }; }
-    try { p = decodeURIComponent(u.substring(i + 4)).split('\n'); ua = p[0] || ''; ref = p[1] || ''; } catch (e) { /* nada */ }
-    return { url: u.substring(0, i), ua: ua, ref: ref };
+  function decodePart(v) {
+    try { return decodeURIComponent(v); } catch (e) { return v; }
+  }
+
+  // Estilo Kodi: http://servidor/canal.ts|User-Agent=VLC&Referer=http://...
+  Z.splitUrlOptions = function (raw) {
+    var bar = raw.indexOf('|'), out = { url: raw, ua: '', ref: '' }, parts, i, kv, k;
+    if (bar < 0) { return out; }
+    out.url = raw.substring(0, bar).trim();
+    parts = raw.substring(bar + 1).split('&');
+    for (i = 0; i < parts.length; i++) {
+      kv = parts[i].split('=');
+      k = kv[0].toLowerCase().trim();
+      if (kv.length < 2) { continue; }
+      if (k === 'user-agent') { out.ua = decodePart(kv.slice(1).join('=')); }
+      else if (k === 'referer' || k === 'referrer') { out.ref = decodePart(kv.slice(1).join('=')); }
+    }
+    return out;
   };
 
   Z.parseM3U = function (text, listId) {
-    var lines = String(text).split(/\r?\n/), out = [], cur = null, n = 0, i, line, name;
+    var lines = String(text).split(/\r?\n/), out = [], cur = null, n = 0, i, line, name, opt = { ua: '', ref: '' }, low, u, ch, ua, ref;
     for (i = 0; i < lines.length; i++) {
       line = lines[i].trim();
       if (!line) { continue; }
@@ -86,33 +98,43 @@
         continue;
       }
       if (line.indexOf('#EXTVLCOPT:') === 0) {
-        // Cabeceras que pide el canal (iptv-org): agente de usuario y referer
-        var opt = line.substring(11), eq = opt.indexOf('=');
-        if (eq > 0 && cur) {
-          var key = opt.substring(0, eq).toLowerCase(), val = opt.substring(eq + 1).trim();
-          if (key === 'http-user-agent') { cur.ua = val; }
-          if (key === 'http-referrer' || key === 'http-referer') { cur.ref = val; }
-        }
+        low = line.toLowerCase();
+        if (low.indexOf('#extvlcopt:http-user-agent=') === 0) { opt.ua = line.substring(27).trim(); }
+        else if (low.indexOf('#extvlcopt:http-referrer=') === 0) { opt.ref = line.substring(25).trim(); }
         continue;
       }
       if (line.charAt(0) === '#') { continue; }
       n++;
-      if (cur && (cur.ua || cur.ref)) {
-        line += '#zh=' + encodeURIComponent((cur.ua || '') + '\n' + (cur.ref || ''));
-      }
+      u = Z.splitUrlOptions(line);
       name = cur ? (cur.name || cur.attrs['tvg-name'] || '') : '';
       if (!name) { name = 'Canal ' + n; }
-      out.push({
+      ua = u.ua || opt.ua || (cur ? (cur.attrs['user-agent'] || cur.attrs['http-user-agent'] || '') : '');
+      ref = u.ref || opt.ref || (cur ? (cur.attrs['http-referrer'] || cur.attrs['referrer'] || '') : '');
+      ch = {
         list: listId,
         num: String(cur && cur.attrs['tvg-chno'] ? cur.attrs['tvg-chno'] : n),
         name: name,
         group: (cur && cur.group) || 'Sin grupo',
-        url: line,
+        url: u.url,
         logo: cur ? (cur.attrs['tvg-logo'] || '') : ''
-      });
+      };
+      if (ua) { ch.ua = ua; }
+      if (ref) { ch.ref = ref; }
+      out.push(ch);
       cur = null;
+      opt = { ua: '', ref: '' };
     }
     return out;
+  };
+
+  /* ---------- reconexión automática ---------- */
+  // Igual que el reproductor nativo de Android: pocos intentos si el canal nunca arrancó,
+  // muchos si ya se estaba viendo (un corte de internet de unos minutos se recupera solo).
+  Z.RETRY = { first: 4, after: 30, delays: [1000, 2000, 4000, 6000, 10000] };
+  Z.retryMax = function (hadPlayed) { return hadPlayed ? Z.RETRY.after : Z.RETRY.first; };
+  Z.retryDelay = function (attempt) {
+    var d = Z.RETRY.delays;
+    return d[Math.max(0, Math.min(attempt - 1, d.length - 1))];
   };
 
   /* ---------- índice de búsqueda ---------- */
@@ -210,19 +232,41 @@
   };
 
   /* ---------- datos: listas, canales, favoritos, recientes ---------- */
-  Z.data = { lists: [], channels: [], groups: [] };
+  Z.data = { lists: [], channels: [], groups: [], missing: [] };
+  Z.memLists = {};
   Z.favs = [];
   Z.recents = [];
 
   function compact(chs) {
     var out = [], i;
-    for (i = 0; i < chs.length; i++) { out.push([chs[i].name, chs[i].group, chs[i].url, chs[i].num, chs[i].logo]); }
+    for (i = 0; i < chs.length; i++) {
+      out.push([chs[i].name, chs[i].group, chs[i].url, chs[i].num, chs[i].logo, chs[i].ua || '', chs[i].ref || '']);
+    }
     return out;
   }
+  // Versiones 0.3.2 a 0.3.4 guardaban el agente y el referer pegados al enlace: enlace#zh=agente%0Areferer
+  function oldUrl(u) {
+    var i = String(u || '').indexOf('#zh=');
+    return i < 0 ? u : u.substring(0, i);
+  }
+  function oldOpts(ch) {
+    var i = String(ch.url || '').indexOf('#zh='), p;
+    if (i < 0) { return; }
+    try { p = decodeURIComponent(ch.url.substring(i + 4)).split(String.fromCharCode(10)); } catch (e) { p = []; }
+    if (p[0] && !ch.ua) { ch.ua = p[0]; }
+    if (p[1] && !ch.ref) { ch.ref = p[1]; }
+    ch.url = ch.url.substring(0, i);
+  }
+  Z.oldOpts = oldOpts;
+
   function expand(rows, listId) {
-    var out = [], i;
+    var out = [], i, ch;
     for (i = 0; i < rows.length; i++) {
-      out.push({ list: listId, name: rows[i][0], group: rows[i][1], url: rows[i][2], num: rows[i][3], logo: rows[i][4] });
+      ch = { list: listId, name: rows[i][0], group: rows[i][1], url: rows[i][2], num: rows[i][3], logo: rows[i][4] };
+      if (rows[i][5]) { ch.ua = rows[i][5]; }
+      if (rows[i][6]) { ch.ref = rows[i][6]; }
+      oldOpts(ch);
+      out.push(ch);
     }
     return out;
   }
@@ -240,19 +284,24 @@
   }
 
   Z.loadAll = function () {
-    var lists = Z.store.get('lists', []), i, rows, chs = [], j, listChs;
+    var lists = Z.store.get('lists', []), i, rows, chs = [], j, listChs, missing = [];
     Z.data.lists = lists;
     for (i = 0; i < lists.length; i++) {
       rows = Z.store.get('ch.' + lists[i].id, null);
+      // Si la lista no cupo en el almacenamiento, se usa la copia que quedó en memoria.
+      if (!rows && Z.memLists[lists[i].id]) { rows = Z.memLists[lists[i].id]; }
       if (rows) {
         listChs = expand(rows, lists[i].id);
         for (j = 0; j < listChs.length; j++) { chs.push(Z.index(listChs[j])); }
-      }
+      } else { missing.push(lists[i]); }
     }
     Z.data.channels = chs;
+    Z.data.missing = missing;
     rebuildGroups();
     Z.favs = Z.store.get('fav', []);
     Z.recents = Z.store.get('recent', []);
+    for (i = 0; i < Z.favs.length; i++) { Z.favs[i] = oldUrl(Z.favs[i]); }
+    for (i = 0; i < Z.recents.length; i++) { oldOpts(Z.recents[i]); }
   };
 
   Z.fetchText = function (url, cb) {
@@ -276,7 +325,8 @@
     for (i = 0; i < all.length; i++) { if (all[i].id === list.id) { all[i] = list; found = true; } }
     if (!found) { all.push(list); }
     Z.store.set('lists', all);
-    var cached = Z.store.set('ch.' + list.id, compact(chs));
+    var rows = compact(chs), cached = Z.store.set('ch.' + list.id, rows);
+    if (cached) { delete Z.memLists[list.id]; } else { Z.memLists[list.id] = rows; }
     Z.loadAll();
     return cached;
   }
@@ -298,6 +348,17 @@
     });
   };
 
+  // Al abrir la app: vuelve a descargar las listas que no tienen copia guardada. cb(cuantasSeActualizaron)
+  Z.refreshMissing = function (cb) {
+    var todo = Z.data.missing.slice(0), ok = 0;
+    function next() {
+      var l = todo.shift();
+      if (!l) { cb(ok); return; }
+      Z.downloadList(l, function (err) { if (!err) { ok++; } next(); });
+    }
+    next();
+  };
+
   Z.addList = function (name, url, cb) {
     var list = { id: 'l' + new Date().getTime(), name: name || 'Mi lista', url: url, count: 0, updated: 0 };
     Z.downloadList(list, cb);
@@ -308,6 +369,7 @@
     for (i = 0; i < all.length; i++) { if (all[i].id !== id) { out.push(all[i]); } }
     Z.store.set('lists', out);
     Z.store.del('ch.' + id);
+    delete Z.memLists[id];
     Z.loadAll();
   };
 
@@ -320,7 +382,7 @@
   };
 
   Z.pushRecent = function (ch) {
-    var out = [{ name: ch.name, group: ch.group, url: ch.url, num: ch.num, logo: ch.logo || '' }], i;
+    var out = [{ name: ch.name, group: ch.group, url: ch.url, num: ch.num, logo: ch.logo || '', ua: ch.ua || '', ref: ch.ref || '' }], i;
     for (i = 0; i < Z.recents.length && out.length < 12; i++) {
       if (Z.recents[i].url !== ch.url) { out.push(Z.recents[i]); }
     }

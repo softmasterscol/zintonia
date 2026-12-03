@@ -23,6 +23,16 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
 - `herramientas\android_instalar.bat` lo instala por red (depuracion ADB activada en el equipo) o copia el APK por USB.
 - android-tv/android y android-tv/www se regeneran solos: no editar a mano. Cambios de TV en android-tv/overrides.
 - Minimo Android 7 (API 24).
+- Reproductor: en Android/Fire TV usa el reproductor nativo `android-tv/overrides/java/ZPlayerPlugin.java`
+  (ExoPlayer/Media3, como TiviMate): abre TS y HLS, decodificador por hardware con respaldo por software,
+  reconexion automatica (se cae, se congela o se queda cargando), pantalla siempre encendida y
+  filtro anti-rayas para canales entrelazados de baja calidad (`DeinterlaceEffect.java`).
+  `preparar.js` lo copia y agrega Media3 al proyecto. En LG se usa `<video>` con la misma reconexion (js/player.js).
+- La lista M3U puede traer `#EXTVLCOPT:http-user-agent=`, `#EXTVLCOPT:http-referrer=` o `|User-Agent=...` al final del enlace (estilo Kodi).
+- Control remoto en el reproductor: numeros = ir al canal, OK = lista (o reintentar si fallo), Atras = cerrar lista o salir. La lista se cierra sola a los 8 s.
+- Firma: siempre `android-tv/firma/debug.keystore` (en GitHub y en el PC), para que los equipos actualicen encima sin desinstalar.
+- versionCode = minutos desde 1970 (siempre sube); versionName = `android-tv/package.json`.
+- `android-tv/seed/seed.js` precarga una lista publica de prueba en equipos nuevos.
 
 ## Descarga del APK Android (Downloader)
 

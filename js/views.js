@@ -5,7 +5,7 @@
 
   Z.state = { view: 'home', q: '', group: '' };
   Z.srcs = {};
-  Z.version = '0.3.4';
+  Z.version = '0.3.5';
 
   function $(id) { return document.getElementById(id); }
   var esc = Z.esc;
@@ -70,7 +70,11 @@
   function renderHome(el) {
     var h = '', i, rec, fav, groups, ch;
     if (!Z.data.channels.length) {
-      if (Z.data.lists.length) {
+      if (Z.state.updating) {
+        h = '<div class="empty"><h1>Actualizando tus listas...</h1>' +
+          '<p>Estamos descargando tus canales. Esto puede tardar unos segundos.</p>' +
+          '<button class="f btn" tabindex="0" data-first="1" data-act="nav" data-view="lists">Ver mis listas</button></div>';
+      } else if (Z.data.lists.length) {
         h = '<div class="empty"><h1>Tus listas necesitan actualizarse</h1>' +
           '<p>No encontramos canales guardados. Entra a tus listas y pulsa Actualizar.</p>' +
           '<button class="f btn primary" tabindex="0" data-first="1" data-act="nav" data-view="lists">Ir a mis listas</button></div>';

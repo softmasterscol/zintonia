@@ -1,20 +1,3 @@
-/* Ajuste de pantalla: la app está diseñada a 1280x720; se escala a la ventana real (Android TV). */
-(function () {
-  function fit() {
-    var w = window.innerWidth || 1280, h = window.innerHeight || 720;
-    var k = Math.min(w / 1280, h / 720), b = document.body;
-    if (!b) { return; }
-    if (Math.abs(k - 1) < 0.01) { b.style.webkitTransform = b.style.transform = ''; b.style.left = b.style.top = '0px'; return; }
-    b.style.position = 'absolute';
-    b.style.webkitTransformOrigin = b.style.transformOrigin = '0 0';
-    b.style.webkitTransform = b.style.transform = 'scale(' + k + ')';
-    b.style.left = Math.round((w - 1280 * k) / 2) + 'px';
-    b.style.top = Math.round((h - 720 * k) / 2) + 'px';
-  }
-  window.addEventListener('resize', fit);
-  window.addEventListener('load', fit);
-  fit();
-})();
 /* Zintonia - arranque y manejo del control remoto. ES5. */
 (function () {
   'use strict';
@@ -46,6 +29,9 @@
     if (c === 186) { return 'blue'; }
     if (c === 179 || c === 85) { return 'toggle'; }
     if (c === 403) { return 'red'; }
+    // Números del control (y del teclado numérico): d0..d9
+    if (c >= 48 && c <= 57) { return 'd' + (c - 48); }
+    if (c >= 96 && c <= 105) { return 'd' + (c - 96); }
     if (c === 404) { return 'green'; }
     if (c === 406) { return 'blue'; }
     return '';
@@ -126,8 +112,19 @@
     }
   }
 
+  // La app mide 1280x720 y Android la ajusta a la pantalla (MainActivity.java).
+  // Aquí solo se evita que la vista se corra hacia un lado al mover el control.
+  function fitScreen() {
+    document.documentElement.style.zoom = '';
+    window.scrollTo(0, 0);
+  }
+  Z.fitScreen = fitScreen;
+
   function boot() {
     var i, nav = document.querySelectorAll('#side .f.nav');
+    fitScreen();
+    window.addEventListener('resize', fitScreen, false);
+    window.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) { window.scrollTo(0, 0); } }, false);
     Z.loadAll();
     Z.initPlayer();
     $('ver').innerHTML = 'v' + Z.version;
@@ -150,7 +147,17 @@
     // Lista de prueba (solo si el APK trae seed.js): se agrega una vez, cuando no hay listas.
     if (window.ZSEED && !Z.store.get('seeded', false) && !Z.data.lists.length) {
       Z.store.set('seeded', true);
-      Z.addList(window.ZSEED.name, window.ZSEED.url, function () { Z.loadAll(); Z.showView('home', true); });
+      Z.addList(window.ZSEED.name, window.ZSEED.url, function () { Z.loadAll(); if (!Z.pl.open) { Z.showView('home', true); } });
+    }
+    // Si alguna lista no quedó guardada (p. ej. se borró la memoria), se descarga sola.
+    if (Z.data.missing.length) {
+      Z.state.updating = true;
+      Z.showView('home');
+      Z.refreshMissing(function (ok) {
+        Z.state.updating = false;
+        if (ok) { Z.toast('Listas actualizadas'); }
+        if (!Z.pl.open && Z.state.view === 'home') { Z.showView('home'); }
+      });
     }
   }
 
