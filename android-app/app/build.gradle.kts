@@ -6,7 +6,7 @@ plugins {
 
 // Versión visible (la misma de softmasters.project.json). El código son los minutos desde 1970:
 // siempre sube, así Android acepta instalar encima de la versión anterior (web o nativa).
-val zVersion = "1.1.0"
+val zVersion = "1.2.0"
 val zCode = (System.currentTimeMillis() / 60000L).toInt()
 
 android {
@@ -84,6 +84,7 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-compose:3.3.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     testImplementation("org.robolectric:robolectric:4.16")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

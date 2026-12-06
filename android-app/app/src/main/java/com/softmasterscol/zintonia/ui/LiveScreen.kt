@@ -272,6 +272,7 @@ fun ChannelRow(ch: Channel, playing: Boolean, modifier: Modifier = Modifier, onF
                 T(ch.name, 17, color = if (focused || playing) Color.White else Z.Text, weight = FontWeight.SemiBold)
                 if (extra.isNotEmpty()) T(extra, 13, color = Z.Muted2)
             }
+            if (Repo.isDead(ch.url)) { Spacer(Modifier.width(8.dp)); T("CAÍDO", 11, color = Color(0xFFFF8FA3), weight = FontWeight.Bold) }
             if (fav) { Spacer(Modifier.width(8.dp)); Ico(Icons.StarFill, Z.Yellow, 16.dp) }
             if (playing) { Spacer(Modifier.width(10.dp)); EqBars() }
         }

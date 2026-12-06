@@ -300,6 +300,8 @@ class ZPlayer(private val ctx: Context) {
             handler.removeCallbacks(stableReset)
             handler.postDelayed(stableReset, STABLE_MS)
             status = Status.Playing
+            // Si estaba marcado como caído y sí se pudo ver, vuelve a la lista.
+            channel?.let { Repo.markAlive(it.url) }
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {

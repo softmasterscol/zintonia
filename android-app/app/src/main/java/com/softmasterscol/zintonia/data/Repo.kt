@@ -45,6 +45,12 @@ object Repo {
     var loading by mutableStateOf(true)
     var updating by mutableStateOf(false)
 
+    /** Canales que no respondieron en la última revisión (por enlace). */
+    var dead by mutableStateOf<Set<String>>(emptySet()); private set
+    /** Ocultar los canales caídos en TV en vivo, Buscar e Inicio. */
+    var hideDead by mutableStateOf(false); private set
+    var lastCheck by mutableStateOf(0L); private set
+
     private var favSet: Set<String> = emptySet()
     private var byUrl: Map<String, Channel> = emptyMap()
     private val perList = HashMap<String, List<Channel>>()
@@ -64,6 +70,9 @@ object Repo {
         favs = readStrings("fav")
         favSet = favs.toHashSet()
         recents = readRecents()
+        hideDead = prefs.getBoolean("hideDead", false)
+        lastCheck = prefs.getLong("lastCheck", 0L)
+        dead = try { deadFile().readLines().filter { it.isNotBlank() }.toHashSet() } catch (e: Exception) { emptySet() }
     }
 
     fun flag(name: String): Boolean = prefs.getBoolean(name, false)
@@ -93,6 +102,15 @@ object Repo {
         (byUrl[r.url] ?: Channel("", r.num, r.name, r.group, r.url, r.logo, r.ua, r.ref)) to r.at
     }
 
+    fun isDead(url: String): Boolean = dead.isNotEmpty() && dead.contains(url)
+
+    /** Todos los canales de todas las listas, aunque estén ocultos por caídos. */
+    fun allChannels(): List<Channel> {
+        val all = ArrayList<Channel>()
+        for (l in lists) perList[l.id]?.let { all.addAll(it) }
+        return all
+    }
+
     fun channelsOfGroup(name: String): List<Channel> = channels.filter { it.group == name }
 
     /* ---------- cambios ---------- */
@@ -109,6 +127,38 @@ object Repo {
         val r = Recent(ch.name, ch.group, ch.url, ch.num, ch.logo, ch.ua, ch.ref, System.currentTimeMillis())
         recents = (listOf(r) + recents.filter { it.url != ch.url }).take(12)
         writeRecents()
+    }
+
+    /** Resultado de una revisión: los revisados que fallaron quedan caídos; los que respondieron, no. */
+    fun applyCheck(checked: Collection<String>, failed: Collection<String>) {
+        val d = HashSet(dead)
+        d.removeAll(checked.toSet())
+        d.addAll(failed)
+        dead = d
+        lastCheck = System.currentTimeMillis()
+        prefs.edit().putLong("lastCheck", lastCheck).apply()
+        writeDead()
+        rebuild()
+    }
+
+    /** Un canal marcado como caído se pudo ver: vuelve a la lista. */
+    fun markAlive(url: String) {
+        if (!dead.contains(url)) return
+        dead = dead - url
+        writeDead()
+        if (hideDead) rebuild()
+    }
+
+    fun toggleHideDead(on: Boolean) {
+        hideDead = on
+        prefs.edit().putBoolean("hideDead", on).apply()
+        rebuild()
+    }
+
+    private fun deadFile() = File(dir, "caidos.dat")
+
+    private fun writeDead() {
+        try { deadFile().writeText(dead.joinToString("\n")) } catch (_: Exception) { }
     }
 
     fun removeList(id: String) {
@@ -181,10 +231,10 @@ object Repo {
     }
 
     fun rebuild() {
-        val all = ArrayList<Channel>()
-        for (l in lists) perList[l.id]?.let { all.addAll(it) }
-        val map = HashMap<String, Channel>(all.size * 2)
-        for (c in all) if (!map.containsKey(c.url)) map[c.url] = c
+        val full = allChannels()
+        val all = if (hideDead && dead.isNotEmpty()) full.filter { !dead.contains(it.url) } else full
+        val map = HashMap<String, Channel>(full.size * 2)
+        for (c in full) if (!map.containsKey(c.url)) map[c.url] = c
         val counts = LinkedHashMap<String, Int>()
         for (c in all) counts[c.group] = (counts[c.group] ?: 0) + 1
         byUrl = map

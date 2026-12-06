@@ -47,7 +47,7 @@ class ScreenshotsTest {
             0, "all"
         )
         runBlocking { Repo.importLegacyChannels("l1", chs) }
-        Repo.rebuild()
+        Repo.applyCheck(chs.map { it.url }, listOf(chs[1].url, chs[3].url))
         Repo.loading = false
     }
 

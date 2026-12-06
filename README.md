@@ -54,6 +54,12 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
   Por eso la app incluye FFmpeg mediante NextLib (`io.github.anilbeesetti:nextlib-media3ext`): primero usa el
   decodificador del equipo y, si no sabe abrir el formato o falla, usa FFmpeg. Probado en un emulador Android 9
   sin decodificadores MPEG-2/MP2 con segmentos reales de Canal 1 y Caracol HD2.
+- Revisar canales (desde 1.2.0): en "Mis listas", el botón "Revisar ahora" prueba todos los canales (8 a la vez,
+  hasta 8 s cada uno, un segundo intento si falla). Un canal funciona si llega video de verdad: en HLS sigue la lista
+  maestra, la de segmentos y descarga el último segmento. Los que fallan quedan marcados "CAÍDO" y con
+  "Ocultar caídos" desaparecen de TV en vivo, Buscar e Inicio. No se borran: si una revisión posterior los encuentra
+  funcionando, o si se logran ver, vuelven solos. Se guarda en `caidos.dat`. Código: `data/Checker.kt`,
+  pruebas en `CheckerTest.kt` (servidor HTTP de prueba).
 - Solo se empaquetan librerías ARM (armeabi-v7a, arm64-v8a). Para probar en un emulador x86_64:
   `gradlew :app:assembleDebug -PtodasAbi`.
 - La carpeta `android-tv/` (Capacitor) queda solo como referencia; ya no se publica.

@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.softmasterscol.zintonia.data.Checker
 import com.softmasterscol.zintonia.data.ListError
 import com.softmasterscol.zintonia.data.M3uList
 import com.softmasterscol.zintonia.data.Repo
@@ -96,6 +97,7 @@ fun ListsScreen() {
         T("${lists.size} ${if (lists.size == 1) "lista" else "listas"}  ·  ${Repo.channels.size} canales", 15, Modifier.padding(bottom = 18.dp), color = Z.Muted2)
         ZButton("Agregar lista", { Nav.go(Screen.Add) }, Modifier.focusRequester(first), primary = true, icon = Icons.Plus)
         Spacer(Modifier.height(18.dp))
+        if (lists.isNotEmpty()) { CheckCard(); Spacer(Modifier.height(14.dp)) }
         if (lists.isEmpty()) {
             T("Aún no tienes listas. Agrega la primera con el enlace de tu proveedor.", 18, color = Z.Muted, maxLines = 2)
         } else {
@@ -140,6 +142,51 @@ fun ListsScreen() {
         }
         Spacer(Modifier.height(18.dp))
         T(LEGAL, 14, Modifier.width(700.dp), color = Z.Muted3, maxLines = 2, lineHeight = 1.4f)
+    }
+}
+
+/* ---------- Revisar canales ---------- */
+
+@Composable
+private fun CheckCard() {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(Color(0xE61B1638)).border(1.dp, Z.Line, shape).padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                T("Revisar canales", 20, weight = FontWeight.Bold)
+                val dead = Repo.dead.size
+                val info = when {
+                    Checker.running -> "Probando ${Checker.done} de ${Checker.total}...  Funcionan: ${Checker.alive}  ·  Caídos: ${Checker.failed}"
+                    Repo.lastCheck > 0 -> "Última revisión ${ago(Repo.lastCheck).removePrefix("actualizada ")}  ·  " +
+                        (if (dead == 0) "todos funcionaban" else "$dead caídos" + if (Repo.hideDead) " (ocultos)" else "")
+                    else -> "Prueba cada canal y marca los que no funcionan. Tarda unos minutos."
+                }
+                T(info, 15, color = if (Checker.running) Z.Lime else Z.Muted2, maxLines = 2)
+            }
+            Spacer(Modifier.width(12.dp))
+            if (Checker.running) {
+                ZButton("Detener", { Checker.stop() }, danger = true, height = 46.dp)
+            } else {
+                ZButton("Revisar ahora", {
+                    Nav.toast("Revisando canales...")
+                    Checker.start { ok, bad, stopped ->
+                        Nav.toast(if (stopped) "Revisión detenida: $ok funcionan, $bad caídos" else "Listo: $ok funcionan, $bad caídos")
+                    }
+                }, primary = true, height = 46.dp)
+            }
+            Spacer(Modifier.width(10.dp))
+            ZButton(if (Repo.hideDead) "Mostrar caídos" else "Ocultar caídos", { Repo.toggleHideDead(!Repo.hideDead) }, height = 46.dp)
+        }
+        if (Checker.running && Checker.total > 0) {
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Z.Surface3)) {
+                Box(Modifier.fillMaxWidth(Checker.done.toFloat() / Checker.total).height(6.dp).background(Z.Lime))
+            }
+            Spacer(Modifier.height(6.dp))
+            T(Checker.current, 13, color = Z.Muted3)
+        }
     }
 }
 
