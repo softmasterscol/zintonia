@@ -39,26 +39,27 @@
 <div id="player" class="hidden">
   <video id="video"></video>
   <div id="pui">
-    <div id="pTop" class="ptop">
-      <div class="plogo" id="pLogo"></div>
-      <div>
-        <div class="ptitle" id="pTitle"></div>
-        <div class="pchips"><span class="live">EN VIVO</span><span id="pGroup"></span><span id="pQ"></span></div>
-      </div>
-    </div>
     <div id="pMsg" class="pmsg hidden"></div>
     <div id="pDbg" class="pdbg hidden"></div>
+    <div id="pBottom" class="pbottom">
+      <div class="pinfo" id="pTop">
+        <div class="plogo" id="pLogo"></div>
+        <div class="pmeta">
+          <div class="pnum" id="pNum"></div>
+          <div class="ptitle" id="pTitle"></div>
+          <div class="pchips"><span class="lchip red">EN VIVO</span><span class="lchip hidden" id="pQ"></span><span class="lchip ghost" id="pGroup"></span></div>
+        </div>
+        <div class="pclock" id="pClock"></div>
+      </div>
+      <div class="hkeys">
+        <span><b>&#9650;&#9660;</b>Cambiar canal</span><span><b>OK</b>Lista de canales</span><span><b>&#9664;</b>Formato de imagen</span>
+        <span><b class="yk"></b>Favorito</span><span><b>Atr&aacute;s</b>Salir</span>
+      </div>
+    </div>
     <div id="pPanel" class="ppanel">
       <div class="phead"><span id="pPanelTitle"></span><span id="pPanelCount"></span></div>
-      <div class="phint">OK: ver canal &nbsp;·&nbsp; Atr&aacute;s: cerrar lista</div>
-      <div class="scroller" id="pList"></div>
-    </div>
-    <div id="pBottom" class="pbottom">
-      <span class="hint">&uarr; &darr; Cambiar canal</span>
-      <span class="hint">OK Lista</span>
-      <span class="hint">&larr; Formato imagen</span>
-      <span class="hint">Atr&aacute;s / Rojo Salir</span>
-      <span class="hint">Amarillo Favorito</span>
+      <div class="phint"><b>OK</b> ver canal &nbsp;·&nbsp; <b>Atr&aacute;s</b> cerrar lista</div>
+      <div class="scroller col" id="pList"></div>
     </div>
   </div>
 </div>

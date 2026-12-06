@@ -200,110 +200,144 @@ h2 span{font-size:15px;font-weight:400;color:#8B84B4;margin-left:10px}
 #player.pv{border-radius:18px;overflow:hidden}
 #player.pv #pTop,#player.pv #pBottom,#player.pv #pPanel,#player.pv #pDbg{display:none !important}
 #player.pv #pui,#player.pv #video{width:100%;height:100%}
-#player.pv .pmsg{top:50%;margin-top:-34px;padding:0 20px;font-size:16px}
+#player.pv .pmsg{left:0;width:100%;margin-left:0;top:50%;margin-top:-40px;padding:0 20px;background:none;border-radius:0;font-size:16px;text-shadow:0 2px 8px #000}
 #player.pv .spin{width:30px;height:30px;border-width:4px;margin-bottom:10px}
 /* Android: el video nativo va detrás de la página; el recuadro y el fondo quedan transparentes */
 html.nv #stage{background:transparent}
 html.nv .lvbox{background:transparent}
 html.nv .lvph{display:none}
 
-/* ---------- búsqueda ---------- */
-.s-left{position:absolute;left:30px;top:96px;width:440px}
-.s-right{position:absolute;left:500px;top:96px;width:640px;height:600px}
-.qbox{display:flex;align-items:center;height:64px;padding:0 20px;border-radius:14px;background:#1B1638;font-size:24px;margin-bottom:16px;overflow:hidden;white-space:nowrap}
-.qbox svg{margin-right:12px;flex:none;color:#8B84B4}
-#qtext{font-weight:600}
-.ph{color:#6E6896}
-.kb{width:440px;padding-left:4px}
-.key{float:left;width:56px;height:54px;line-height:54px;margin:0 6px 6px 0;border-radius:10px;background:#241D4A;text-align:center;font-weight:600;font-size:21px}
-.kb2{clear:both;overflow:hidden;margin-top:2px}
-.kb2 .key{width:138px;margin-right:8px;font-size:18px}
-.kb2 .key.wide{width:236px}
-.key.link{float:none;display:block;width:100%;margin-top:10px;background:none;color:#B9B2D9;font-size:17px;text-align:left}
-.rhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
-.rhead span{color:#8B84B4;font-size:17px}
-.tip{font-size:15px;color:#8B84B4;margin-bottom:12px;line-height:1.35}
+/* ---------- encabezado común de las páginas ---------- */
+#main.v-search,#main.v-favs,#main.v-lists,#main.v-add{padding:0}
+.phd{position:absolute;left:30px;top:30px}
+.phd h1{font-size:36px;margin:0}
 .scroller{overflow-y:auto;overflow-x:hidden;position:relative}
-.rows{height:500px}
-.rows.tall{height:500px}
-#results{height:430px}
-.row{position:relative;display:flex;align-items:center;height:64px;margin-bottom:6px;padding:0 16px 0 10px;border-radius:12px;background:#1B1638}
-.logo{position:relative;overflow:hidden;width:44px;height:44px;line-height:44px;margin-right:14px;border-radius:10px;background:#2E2563;text-align:center;font-weight:700;color:#A99BFF;flex:none}
-.nm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nm b{color:#A3E635;font-weight:700}
-.grp{max-width:130px;margin:0 10px;font-size:14px;color:#8B84B4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fav{display:none;margin-right:8px;flex:none}
-.isfav .fav{display:block}
-.num{min-width:44px;text-align:right;font-size:15px;color:#8B84B4}
-.chip{display:inline-block;height:44px;line-height:44px;padding:0 20px;margin:0 10px 10px 0;border-radius:22px;background:#241D4A;font-size:17px;font-weight:600}
+.msg{padding:26px 4px;color:#B9B2D9;line-height:1.45}
 
-/* ---------- páginas simples ---------- */
-.page{width:1000px}
-label{display:block;margin:16px 0 8px;font-weight:600;color:#C9C2EA}
-.inp{display:block;width:760px;height:58px;padding:0 18px;border-radius:12px;background:#1B1638;font-size:21px}
-.actions{margin-top:26px}
-.status{margin-top:16px;min-height:28px;color:#C9C2EA}
+/* filas de canal en Buscar y Favoritos (mismo estilo que TV en vivo) */
+.logo{position:relative;overflow:hidden;width:44px;height:44px;line-height:44px;margin-right:14px;border-radius:10px;background:#2E2563;text-align:center;font-weight:700;color:#A99BFF;flex:none}
+.logo img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:3px;box-sizing:border-box;border-radius:10px}
+.fav{display:none;flex:none}
+.isfav .fav{display:block}
+.cname b{color:#A3E635;font-weight:700}
+
+/* ---------- buscar ---------- */
+.s-left{position:absolute;left:30px;top:116px;width:452px;padding:18px;border-radius:20px;background:rgba(27,22,56,.7);border:1px solid rgba(185,178,217,.10)}
+.s-right{position:absolute;left:506px;top:30px;width:644px;height:676px}
+.qbox{display:flex;align-items:center;height:60px;padding:0 18px;border-radius:14px;background:#0F0C22;border:1px solid rgba(185,178,217,.16);font-size:23px;margin-bottom:14px;overflow:hidden;white-space:nowrap}
+.qbox svg{margin-right:12px;flex:none;color:#A3E635}
+#qtext{font-weight:600}
+#qtext:after{content:"";display:inline-block;width:2px;height:26px;margin-left:2px;background:#A3E635;vertical-align:-5px;-webkit-animation:zblink 1s steps(1) infinite;animation:zblink 1s steps(1) infinite}
+@-webkit-keyframes zblink{50%{opacity:0}}
+@keyframes zblink{50%{opacity:0}}
+.ph{color:#6E6896;font-size:19px}
+.kb{width:416px}
+.key{float:left;width:62px;height:52px;line-height:52px;margin:0 6px 6px 0;border-radius:12px;background:rgba(46,37,99,.75);text-align:center;font-weight:600;font-size:20px}
+.key:focus{background:#7C3AED;color:#fff;-webkit-transform:scale(1.08);transform:scale(1.08)}
+.kb2{clear:both;overflow:hidden;margin-top:2px}
+.kb2 .key{width:134px;margin-right:6px;font-size:17px}
+.kb2 .key.wide{width:236px}
+.kb2 .key.del{width:166px}
+.key.link{float:none;display:block;width:100%;height:44px;line-height:44px;margin:8px 0 0;padding:0 14px;background:none;color:#B9B2D9;font-size:16px;text-align:left}
+.key.link:focus{background:#241D4A;color:#fff;-webkit-transform:none;transform:none}
+.rhead{margin-bottom:2px;padding-right:280px;white-space:nowrap;overflow:hidden}
+.rhead h1{display:inline-block;max-width:100%;font-size:36px;margin:0;vertical-align:bottom;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rhead span{display:block;color:#A3E635;font-size:17px;font-weight:600;white-space:nowrap;margin-top:2px;min-height:22px}
+.tip{font-size:15px;color:#8B84B4;margin:6px 0 14px;line-height:1.35;padding-right:20px}
+.chip{display:inline-block;height:40px;line-height:40px;padding:0 18px;margin:0 10px 10px 0;border-radius:20px;background:rgba(124,58,237,.24);font-size:16px;font-weight:600}
+#results{height:520px;padding:4px 6px}
+#results .crow,#favlist .crow{margin-right:0}
+
+/* ---------- favoritos ---------- */
+.fhead{position:absolute;left:30px;top:30px}
+.fhead .crumb{margin-top:2px}
+#favlist{position:absolute;left:24px;top:116px;width:760px;height:590px;padding:4px 6px}
+.fside{position:absolute;left:820px;top:116px;width:320px;padding:22px;border-radius:20px;background:rgba(27,22,56,.7);border:1px solid rgba(185,178,217,.10);color:#B9B2D9;font-size:16px;line-height:1.5}
+.fside b{color:#fff}
+.fside .big{display:block;font-size:44px;font-weight:700;color:#A3E635;line-height:1;margin-bottom:6px}
+
+/* ---------- mis listas ---------- */
+.lwrap{position:absolute;left:30px;top:116px;width:1110px}
+.lbar{margin-bottom:18px}
+#lrows{height:470px;padding:4px 6px 4px 4px;margin-left:-4px}
+.lrow{display:flex;align-items:center;margin-bottom:10px;padding:16px 18px;border-radius:18px;background:rgba(27,22,56,.7);border:1px solid rgba(185,178,217,.10)}
+.lic{width:56px;height:56px;margin-right:18px;border-radius:14px;flex:none;background:linear-gradient(140deg,#7C3AED,#4C1D95);color:#fff;text-align:center}
+.lic svg{display:block;margin:16px auto 0}
+.li{flex:1;min-width:0;margin-right:16px}
+.ln{font-weight:700;font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm{font-size:15px;color:#B9B2D9;margin-top:3px}
+.lm b{color:#A3E635;font-weight:600}
+.lu{font-size:13px;color:#6E6896;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .btn{height:46px;line-height:46px;padding:0 20px;font-size:17px}
+.legal{margin-top:16px;font-size:14px;color:#8B84B4;max-width:820px;line-height:1.45}
+.soon{margin-top:6px;font-size:14px;color:#6E6896}
+
+/* ---------- agregar lista ---------- */
+.acard{position:absolute;left:30px;top:116px;width:820px;padding:26px 30px;border-radius:22px;background:rgba(27,22,56,.7);border:1px solid rgba(185,178,217,.10)}
+.sub{color:#B9B2D9;margin-bottom:8px;line-height:1.45;font-size:18px}
+label{display:block;margin:18px 0 8px;font-weight:600;color:#C9C2EA;font-size:17px}
+.inp{display:block;width:100%;height:58px;padding:0 18px;border-radius:14px;background:#0F0C22;border:1px solid rgba(185,178,217,.18);font-size:21px}
+.inp:focus{border-color:#A3E635}
+.actions{margin-top:24px}
+.status{margin-top:14px;min-height:26px;color:#C9C2EA}
 .status.err{color:#FB7185}
 .status.ok{color:#A3E635}
-.lrow{display:flex;align-items:center;margin-bottom:8px;padding:12px 14px;border-radius:12px;background:#1B1638}
-.li{flex:1;min-width:0;margin-right:16px}
-.ln{font-weight:700;font-size:21px}
-.lm{font-size:15px;color:#B9B2D9;margin-top:2px}
-.lu{font-size:13px;color:#6E6896;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aside{position:absolute;left:880px;top:116px;width:260px;color:#8B84B4;font-size:15px;line-height:1.5}
+.aside b{display:block;color:#F3F0FF;font-size:17px;margin-bottom:6px}
+.aside p{margin-bottom:16px}
+.aside code{color:#A3E635;font-family:inherit}
 
-#toast{position:absolute;left:50%;bottom:30px;margin-left:-220px;width:440px;padding:14px 20px;border-radius:12px;background:#3B2E7A;color:#fff;text-align:center;opacity:0;transition:opacity .2s;z-index:9}
+#toast{position:absolute;left:50%;bottom:30px;margin-left:-230px;width:460px;padding:14px 20px;border-radius:14px;background:#3B2E7A;color:#fff;text-align:center;font-weight:600;
+  opacity:0;-webkit-transition:opacity .2s;transition:opacity .2s;z-index:9;box-shadow:0 12px 30px rgba(0,0,0,.45)}
 #toast.on{opacity:1}
 
-/* logos de canal: fondo blanco para que se vean bien los logos oscuros */
-.logo img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:3px;box-sizing:border-box;border-radius:10px}
-
-/* reproductor */
-#player{position:absolute;left:0;top:0;width:1280px;height:720px;background:#000}
+/* ---------- reproductor a pantalla completa ---------- */
+#player{position:absolute;left:0;top:0;width:1280px;height:720px;background:#000;overflow:hidden}
 #video{position:absolute;left:0;top:0;width:100%;height:100%;background:#000}
-#pui{position:absolute;left:0;top:0;width:100%;height:100%}
-#pui.off .ptop,#pui.off .pbottom{opacity:0}
-.ptop{position:absolute;left:0;top:0;width:100%;padding:26px 40px 60px;background:linear-gradient(to bottom,rgba(0,0,0,.8),rgba(0,0,0,0));display:flex;align-items:center;transition:opacity .3s}
-.plogo{width:56px;height:56px;margin-right:18px;border-radius:12px;background:#7C3AED;flex:none}
-.ptitle{font-size:32px;font-weight:700}
-.pchips{margin-top:4px;font-size:16px;color:#D6D0F0}
-.pchips span{margin-right:12px}
-.pchips .live{position:static;display:inline-block}
-.pbottom{position:absolute;left:0;bottom:0;width:100%;padding:60px 40px 24px;background:linear-gradient(to top,rgba(0,0,0,.8),rgba(0,0,0,0));transition:opacity .3s}
-.hint{display:inline-block;margin-right:26px;font-size:15px;color:#D6D0F0}
-.pmsg{position:absolute;left:0;top:300px;width:100%;text-align:center;font-size:24px;font-weight:600;text-shadow:0 2px 8px #000}
-.spin{width:44px;height:44px;margin:0 auto 14px;border:5px solid rgba(255,255,255,.25);border-top-color:#A3E635;border-radius:50%;animation:zs 1s linear infinite}
+#pui{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
+.pbottom{position:absolute;left:0;bottom:0;width:100%;padding:120px 44px 22px;
+  background:linear-gradient(to top,rgba(8,6,20,.94),rgba(8,6,20,.7) 45%,rgba(8,6,20,0));-webkit-transition:opacity .3s;transition:opacity .3s}
+#pui.off .pbottom{opacity:0}
+.pinfo{display:flex;align-items:center}
+.plogo{position:relative;overflow:hidden;width:76px;height:76px;line-height:76px;margin-right:20px;border-radius:16px;background:#7C3AED;flex:none;
+  text-align:center;font-weight:700;font-size:26px;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+.plogo img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:6px;box-sizing:border-box;border-radius:16px}
+.pmeta{flex:1;min-width:0}
+.pnum{font-size:16px;font-weight:600;color:#A3E635}
+.ptitle{font-size:34px;font-weight:700;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pchips{margin-top:8px}
+.pchips .lchip{margin-bottom:0}
+.pclock{flex:none;margin-left:24px;text-align:right;font-size:34px;font-weight:700;color:#fff}
+.pclock small{display:block;font-size:14px;font-weight:600;color:#B9B2D9}
+.hkeys{margin-top:18px;padding-top:14px;border-top:1px solid rgba(185,178,217,.14);font-size:14px;color:#D6D0F0;white-space:nowrap}
+.hkeys span{display:inline-block;margin-right:22px}
+.pmsg{position:absolute;left:50%;top:290px;width:620px;margin-left:-310px;padding:20px 26px;border-radius:18px;background:rgba(12,10,26,.78);
+  text-align:center;font-size:22px;font-weight:600;line-height:1.35}
+.spin{width:44px;height:44px;margin:0 auto 14px;border:5px solid rgba(255,255,255,.2);border-top-color:#A3E635;border-radius:50%;
+  -webkit-animation:zs 1s linear infinite;animation:zs 1s linear infinite}
+@-webkit-keyframes zs{to{-webkit-transform:rotate(360deg)}}
 @keyframes zs{to{transform:rotate(360deg)}}
-.ppanel{position:absolute;right:-420px;top:0;width:400px;height:720px;background:rgba(12,10,26,.94);padding:24px 16px;transition:right .2s}
-.ppanel.on{right:0}
-.phead{display:flex;justify-content:space-between;margin-bottom:14px;font-size:22px;font-weight:700}
-.phead span+span{color:#8B84B4;font-size:16px}
-#pList{height:620px}
-.prow{display:flex;align-items:center;height:54px;padding:0 14px;margin-bottom:4px;border-radius:10px;background:#1B1638}
-.prow.cur{background:#3B2E7A}
-.pn{width:52px;color:#8B84B4;font-size:15px;flex:none}
-.pnm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:18px}
-
-/* logos de canal */
-.logo img,.plogo img,.plg img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:3px;box-sizing:border-box;border-radius:10px}
-.thumb{overflow:hidden}
-.thumb img{position:absolute;left:50%;top:50%;width:120px;height:90px;margin:-45px 0 0 -60px;object-fit:contain;background:#fff;padding:6px;box-sizing:border-box;border-radius:10px}
-.tile{position:relative;overflow:hidden}
-.tile img{position:absolute;left:0;top:0;width:100%;height:68px;object-fit:contain;background:#fff;padding:6px;box-sizing:border-box}
-.tile .tn{position:absolute;left:0;right:0;bottom:6px;margin:0}
-.plogo{position:relative;overflow:hidden;text-align:center;line-height:56px;font-weight:700;font-size:22px}
-.plg{position:relative;overflow:hidden;width:38px;height:38px;line-height:38px;margin-right:12px;border-radius:8px;background:#2E2563;text-align:center;font-size:14px;font-weight:700;color:#A99BFF;flex:none}
-
 .pdbg{position:absolute;right:24px;top:24px;padding:6px 14px;border-radius:8px;background:rgba(0,0,0,.7);color:#A3E635;font-size:20px;font-weight:700}
+
+/* lista de canales lateral dentro del reproductor */
+.ppanel{position:absolute;top:0;right:-460px;width:440px;height:720px;padding:26px 18px 0;box-sizing:border-box;visibility:hidden;
+  background:rgba(12,10,26,.96);border-left:1px solid rgba(185,178,217,.12);
+  -webkit-transition:right .2s,visibility 0s linear .2s;transition:right .2s,visibility 0s linear .2s}
+/* visible al instante al abrir (si no, el canal actual no recibe el foco); se esconde al terminar de cerrar */
+.ppanel.on{right:0;visibility:visible;-webkit-transition:right .2s;transition:right .2s}
+.phead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;font-size:26px;font-weight:700}
+.phead span+span{color:#8B84B4;font-size:16px;font-weight:600}
+.phint{font-size:14px;color:#8B84B4;margin:0 0 14px}
+.phint b{color:#A3E635}
+#pList{height:610px;padding:4px 4px}
+.prow{display:flex;align-items:center;height:58px;padding:0 12px;margin-bottom:6px;border-radius:12px;background:rgba(27,22,56,.7)}
+.prow.cur .pnm{color:#A3E635}
+.prow:focus{background:#241D4A}
+.pn{width:44px;color:#8B84B4;font-size:15px;font-weight:600;flex:none}
+.pnm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:18px}
+.plg{position:relative;overflow:hidden;width:40px;height:40px;line-height:40px;margin-right:12px;border-radius:9px;background:#2E2563;text-align:center;font-size:14px;font-weight:700;color:#A99BFF;flex:none}
+.plg img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:3px;box-sizing:border-box;border-radius:9px}
 
 /* Android: el video nativo se dibuja detrás de la página, que queda transparente */
 html.nv,html.nv body,html.nv #player,html.nv #video{background:transparent !important}
 html.nv #video{visibility:hidden}
-/* Nombres largos de canal: se cortan con "..." y no se meten debajo de la lista lateral */
-.ptop{box-sizing:border-box}
-.ptop>div:last-child{min-width:0;max-width:780px}
-.ptitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* La lista escondida no debe ensanchar la página (Android la encogía para que cupiera) */
-#stage,#player,#pui{overflow:hidden}
-.ppanel{box-sizing:border-box;width:420px;right:-440px;visibility:hidden;transition:right .2s,visibility .2s}
-.ppanel.on{right:0;visibility:visible}
-.phint{font-size:15px;color:#A3E635;margin:-6px 0 12px}

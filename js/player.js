@@ -59,6 +59,7 @@
 
   function showUi() {
     var ui = $('pui');
+    setClock();
     Z.removeClass(ui, 'off');
     if (Z.pl.uiTimer) { window.clearTimeout(Z.pl.uiTimer); }
     Z.pl.uiTimer = window.setTimeout(function () {
@@ -87,13 +88,21 @@
   function setInfo(ch) {
     $('pLogo').innerHTML = '<span class="pini">' + esc(Z.initials(ch.name)) + '</span>' + Z.logoImg(ch);
     $('pTitle').innerHTML = esc(ch.name);
+    $('pNum').innerHTML = ch.num ? 'Canal ' + esc(ch.num) : '';
     $('pGroup').innerHTML = esc(ch.group || '');
-    $('pQ').innerHTML = esc(ch.num || '');
+    setQuality(0);
   }
+  // Calidad real del video (cuando se conoce) o la que dice el nombre del canal.
   function setQuality(h) {
-    var ch = Z.pl.list[Z.pl.idx], q = '';
+    var ch = Z.pl.list[Z.pl.idx], q = '', el = $('pQ');
     if (h >= 2000) { q = '4K'; } else if (h >= 1000) { q = 'FHD'; } else if (h >= 700) { q = 'HD'; } else if (h > 0) { q = 'SD'; }
-    $('pQ').innerHTML = esc((ch && ch.num ? ch.num : '') + (q ? ' · ' + q : ''));
+    if (!q && ch) { q = Z.qualityTag(ch.name); }
+    el.innerHTML = q;
+    if (q) { Z.removeClass(el, 'hidden'); } else { Z.addClass(el, 'hidden'); }
+  }
+  function setClock() {
+    var c = Z.clock(new Date());
+    $('pClock').innerHTML = c.time + '<small>' + c.ampm + '</small>';
   }
 
   function curChannel() { return Z.pl.list[Z.pl.idx]; }
@@ -397,12 +406,17 @@
     if (panelTimer) { window.clearTimeout(panelTimer); }
     panelTimer = window.setTimeout(function () { panelTimer = null; if (Z.pl.panel) { closePanel(); } }, PANEL_IDLE_MS);
   }
+  function sameGroup(list) {
+    var g = list.length ? list[0].group : '', i;
+    for (i = 1; i < list.length; i++) { if (list[i].group !== g) { return ''; } }
+    return g;
+  }
   function openPanel() {
     var list = Z.pl.list, h = '', i, ch, box = $('pList'), from, to, cur;
     // Con listas grandes se muestran 150 canales alrededor del actual.
     from = Math.max(0, Math.min(Z.pl.idx - PANEL_MAX / 2, list.length - PANEL_MAX));
     to = Math.min(list.length, from + PANEL_MAX);
-    $('pPanelTitle').innerHTML = 'Canales';
+    $('pPanelTitle').innerHTML = esc(sameGroup(list) || 'Canales');
     $('pPanelCount').innerHTML = list.length;
     for (i = from; i < to; i++) {
       ch = list[i];

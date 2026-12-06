@@ -5,13 +5,13 @@
 
   Z.state = { view: 'home', q: '', group: '' };
   Z.srcs = {};
-  Z.version = '0.3.5';
+  Z.version = '0.4.0';
 
   function $(id) { return document.getElementById(id); }
   var esc = Z.esc;
 
   var ICON_SEARCH = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
-  var ICON_STAR = '<svg class="fav" width="22" height="22" viewBox="0 0 24 24" fill="#A3E635" stroke="#A3E635" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/></svg>';
+  var ICON_STAR = '<svg class="fav" width="18" height="18" viewBox="0 0 24 24" fill="#A3E635" stroke="#A3E635" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/></svg>';
   var LEGAL = 'Zintonia es solo un reproductor: no incluye canales ni listas. Agrega únicamente listas que tengas derecho a usar.';
 
   /* ---------- utilidades de vista ---------- */
@@ -39,12 +39,15 @@
     return out;
   }
 
+  // Fila de canal (mismo diseño que TV en vivo): número, logo, nombre, grupo, favorito y calidad.
   function rowHtml(ch, src, i, parts) {
-    return '<div class="row f' + (Z.isFav(ch.url) ? ' isfav' : '') + '" tabindex="0" data-act="play" data-src="' + src + '" data-i="' + i + '">' +
+    var q = Z.qualityTag(ch.name);
+    return '<div class="crow f' + (Z.isFav(ch.url) ? ' isfav' : '') + '" tabindex="0" data-act="play" data-src="' + src + '" data-i="' + i + '">' +
+      '<span class="cnum">' + esc(ch.num) + '</span>' +
       '<div class="logo">' + esc(Z.initials(ch.name)) + logoImg(ch) + '</div>' +
-      '<div class="nm">' + nameHtml(parts || [{ t: ch.name, hl: false }]) + '</div>' +
-      '<span class="grp">' + esc(ch.group) + '</span>' + ICON_STAR +
-      '<span class="num">' + esc(ch.num) + '</span></div>';
+      '<div class="cinfo"><div class="cname">' + nameHtml(parts || [{ t: ch.name, hl: false }]) + '</div>' +
+      '<div class="csub">' + esc(ch.group) + '</div></div>' + ICON_STAR +
+      (q ? '<span class="qtag">' + q + '</span>' : '') + '</div>';
   }
 
   Z.resolveUrls = resolveUrls;
@@ -183,11 +186,11 @@
     if (p) { p.style.display = q ? 'none' : 'block'; }
     if (g) {
       g.innerHTML = Z.state.group
-        ? '<button class="f chip" tabindex="0" data-act="clear-group">Grupo: ' + esc(Z.state.group) + ' &nbsp;&times; Quitar filtro</button>'
+        ? '<button class="f chip" tabindex="0" data-act="clear-group">Solo en: ' + esc(Z.state.group) + ' &nbsp;&times;</button>'
         : '';
     }
     var tt = $('rtitle');
-    if (tt) { tt.innerHTML = Z.state.group ? esc(Z.state.group) : 'Resultados'; }
+    if (tt) { tt.innerHTML = Z.state.group ? esc(Z.state.group) : 'Buscar'; }
   }
 
   function runSearch() {
@@ -200,7 +203,7 @@
       return;
     }
     if (!Z.state.q && !Z.state.group) {
-      box.innerHTML = '<div class="msg">Escribe con el teclado para ver canales.</div>';
+      box.innerHTML = '<div class="msg">Escribe con el teclado de la izquierda. Puedes buscar por nombre, grupo o número de canal.</div>';
       cnt.innerHTML = '';
       return;
     }
@@ -234,16 +237,16 @@
     }
     el.innerHTML =
       '<div class="s-left">' +
-        '<div class="qbox">' + ICON_SEARCH + '<span id="qtext"></span><span id="qph" class="ph">Escribe el nombre del canal</span></div>' +
+        '<div class="qbox">' + ICON_SEARCH + '<span id="qtext"></span><span id="qph" class="ph">Nombre, grupo o número</span></div>' +
         '<div class="kb">' + keys + '</div>' +
-        '<div class="kb2"><button class="f key wide" tabindex="0" data-act="space">Espacio</button><button class="f key" tabindex="0" data-act="del">Borrar</button></div>' +
+        '<div class="kb2"><button class="f key wide" tabindex="0" data-act="space">Espacio</button><button class="f key del" tabindex="0" data-act="del">Borrar</button></div>' +
         '<button class="f key link" tabindex="0" data-act="clear">Limpiar búsqueda</button>' +
       '</div>' +
       '<div class="s-right">' +
-        '<div class="rhead"><h1 id="rtitle">Resultados</h1><span id="rcount"></span></div>' +
-        '<div class="tip">Encuentra aunque escribas sin tildes, con errores o en otro orden. Busca en nombre, grupo y número.</div>' +
+        '<div class="rhead"><h1 id="rtitle">Buscar</h1><span id="rcount"></span></div>' +
+        '<div class="tip">Encuentra aunque escribas sin tildes, con errores o en otro orden.</div>' +
         '<div id="gfilter"></div>' +
-        '<div class="scroller rows" id="results"></div>' +
+        '<div class="scroller col" id="results"></div>' +
       '</div>';
     updateQuery();
     runSearch();
@@ -253,14 +256,16 @@
   function renderFavs(el) {
     var chs = resolveUrls(Z.favs, 500), h = '', i;
     Z.srcs.favs2 = chs;
-    h = '<div class="page"><div class="rhead"><h1>Favoritos</h1><span>' + chs.length + (chs.length === 1 ? ' canal' : ' canales') + '</span></div>';
+    h = '<div class="fhead"><h1>Favoritos</h1><div class="crumb"><span id="lvGroup">' + chs.length + (chs.length === 1 ? ' canal' : ' canales') + '</span></div></div>';
     if (!chs.length) {
-      h += '<div class="msg">Todavía no tienes favoritos. En cualquier canal, pulsa el botón amarillo del control para agregarlo.</div></div>';
+      h += '<div id="favlist"><div class="msg">Todavía no tienes favoritos.<br>En cualquier canal pulsa el botón <b>amarillo</b> del control para agregarlo.</div></div>';
     } else {
-      h += '<div class="scroller rows tall" id="favlist">';
+      h += '<div class="scroller col" id="favlist">';
       for (i = 0; i < chs.length; i++) { h += rowHtml(chs[i], 'favs2', i); }
-      h += '</div></div>';
+      h += '</div>';
     }
+    h += '<div class="fside"><span class="big">' + chs.length + '</span>' + (chs.length === 1 ? 'canal favorito' : 'canales favoritos') +
+      '<br><br>Pulsa <b>OK</b> para ver un canal y el botón <b>amarillo</b> para quitarlo de favoritos.</div>';
     el.innerHTML = h;
   }
 
@@ -274,18 +279,22 @@
     return 'actualizada hace ' + Math.round(m / 1440) + ' d';
   }
 
+  var ICON_LAYERS = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>';
+  var ICON_PLUS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+
   function renderLists(el) {
     var lists = Z.data.lists, h, i, l;
-    h = '<div class="page"><div class="rhead"><h1>Mis listas</h1>' +
-      '<button class="f btn primary" tabindex="0" data-first="1" data-act="nav" data-view="add">Agregar lista</button></div>';
+    h = '<div class="fhead"><h1>Mis listas</h1><div class="crumb"><span id="lvGroup">' + lists.length + (lists.length === 1 ? ' lista' : ' listas') + '</span><i></i>' +
+      Z.data.channels.length + ' canales</div></div>' +
+      '<div class="lwrap"><div class="lbar"><button class="f btn primary" tabindex="0" data-first="1" data-act="nav" data-view="add">' + ICON_PLUS + 'Agregar lista</button></div>';
     if (!lists.length) {
       h += '<div class="msg">Aún no tienes listas. Agrega la primera con el enlace de tu proveedor.</div>';
     } else {
-      h += '<div class="scroller rows tall">';
+      h += '<div class="scroller" id="lrows">';
       for (i = 0; i < lists.length; i++) {
         l = lists[i];
-        h += '<div class="lrow"><div class="li"><div class="ln">' + esc(l.name) + '</div>' +
-          '<div class="lm">' + (l.count || 0) + ' canales · ' + ago(l.updated) + '</div>' +
+        h += '<div class="lrow"><div class="lic">' + ICON_LAYERS + '</div><div class="li"><div class="ln">' + esc(l.name) + '</div>' +
+          '<div class="lm"><b>' + (l.count || 0) + ' canales</b> · ' + ago(l.updated) + '</div>' +
           '<div class="lu">' + esc(l.url) + '</div></div>' +
           '<button class="f btn" tabindex="0" data-act="list-refresh" data-i="' + i + '">Actualizar</button>' +
           '<button class="f btn danger" tabindex="0" data-act="list-del" data-i="' + i + '">Quitar</button></div>';
@@ -299,8 +308,9 @@
   /* ---------- agregar lista ---------- */
   function renderAdd(el) {
     el.innerHTML =
-      '<div class="page"><h1>Agregar una lista</h1>' +
-      '<p class="sub">Escribe un nombre y el enlace (URL) de tu lista M3U. Pulsa OK sobre un campo para abrir el teclado.</p>' +
+      '<div class="fhead"><h1>Agregar una lista</h1><div class="crumb"><span id="lvGroup">Lista M3U</span><i></i>con el enlace de tu proveedor</div></div>' +
+      '<div class="acard">' +
+      '<p class="sub">Escribe un nombre y el enlace (URL) de tu lista. Pulsa OK sobre un campo para abrir el teclado.</p>' +
       '<label for="inName">Nombre de la lista</label>' +
       '<input class="f inp" tabindex="0" data-first="1" id="inName" type="text" value="Mi lista">' +
       '<label for="inUrl">Enlace de la lista M3U</label>' +
@@ -308,7 +318,9 @@
       '<div class="actions"><button class="f btn primary" tabindex="0" data-act="save-list">Guardar lista</button>' +
       '<button class="f btn" tabindex="0" data-act="nav" data-view="lists">Cancelar</button></div>' +
       '<div class="status" id="addStatus"></div>' +
-      '<p class="legal">' + LEGAL + '</p>' +
+      '<p class="legal">' + LEGAL + '</p></div>' +
+      '<div class="aside"><p><b>¿Dónde está el enlace?</b>Te lo da tu proveedor. Suele terminar en <code>.m3u</code> o <code>.m3u8</code>.</p>' +
+      '<p><b>Varias listas</b>Puedes agregar más de una: sus canales se juntan en TV en vivo.</p>' +
       '<p class="soon">Subir la lista desde el celular (QR) o desde USB: próximamente.</p></div>';
   }
 
@@ -342,7 +354,7 @@
     Z.toast(added ? 'Agregado a favoritos' : 'Quitado de favoritos');
     if (Z.state.view === 'favs' && !added) {
       Z.showView('favs', true);
-      keep = $('favlist') ? $('favlist').querySelectorAll('.row') : [];
+      keep = $('favlist') ? $('favlist').querySelectorAll('.crow') : [];
       if (keep.length) { Z.focusEl(keep[Math.min(i, keep.length - 1)]); } else { Z.focusFirst(); }
     } else if (added) { Z.addClass(el, 'isfav'); } else { Z.removeClass(el, 'isfav'); }
   }

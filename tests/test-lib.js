@@ -85,3 +85,20 @@ assert.strictEqual(viejo.url, 'http://s.com/x.m3u8');
 assert.strictEqual(viejo.ua, 'Mozilla/5.0 X');
 assert.strictEqual(viejo.ref, 'https://a.com/');
 console.log('OK: compatibilidad con listas guardadas por versiones anteriores');
+
+// Ayudas del nuevo diseño: calidad en el nombre, "visto hace..." y reloj
+assert.strictEqual(Z.qualityTag('Cine Acción HD'), 'HD');
+assert.strictEqual(Z.qualityTag('Gol Max FHD'), 'FHD');
+assert.strictEqual(Z.qualityTag('Estrenos UHD'), '4K');
+assert.strictEqual(Z.qualityTag('HDTV Noticias'), '');
+assert.strictEqual(Z.qualityTag('Shadow'), '');
+var ahora = new Date(2026, 11, 6, 19, 5).getTime();
+assert.strictEqual(Z.since(ahora - 8 * 60000, ahora), 'hace 8 min');
+assert.strictEqual(Z.since(ahora - 3 * 3600000, ahora), 'hace 3 h');
+assert.strictEqual(Z.since(ahora - 30 * 3600000, ahora), 'ayer');
+var reloj = Z.clock(new Date(2026, 11, 6, 19, 5));
+assert.strictEqual(reloj.time, '7:05');
+assert.strictEqual(reloj.ampm, 'p. m.');
+assert.strictEqual(reloj.date, 'dom, 6 dic');
+assert.strictEqual(Z.clock(new Date(2026, 11, 7, 0, 30)).time, '12:30');
+console.log('OK: ayudas del diseño (calidad, tiempo y reloj)');

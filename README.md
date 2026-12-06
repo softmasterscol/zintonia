@@ -4,7 +4,15 @@ Diferencial: busqueda tolerante (sin tildes, con errores, cualquier orden; nombr
 
 ## Estructura
 - index.html, appinfo.json, css/, js/, fonts/, img/, icon80.png, icon130.png  -> la app
-- js/lib.js (M3U + busqueda), nav.js (control remoto), views.js (pantallas), player.js, main.js
+- js/lib.js (M3U + busqueda), nav.js (control remoto), views.js (pantallas), live.js (TV en vivo), player.js, main.js
+
+## Diseño (0.4.0)
+- Menú lateral flotante solo con íconos (Buscar, Inicio, TV en vivo, Favoritos, Mis listas); el nombre aparece al enfocar.
+- Barra superior con la lista activa, la hora y la fecha.
+- Inicio: banner con el último canal visto y filas "Continuar viendo", "Canales favoritos" y "Grupos".
+- TV en vivo: grupos | canales | vista previa. Al moverse por la lista, el canal se ve en el recuadro;
+  OK lo pasa a pantalla completa sin recargar y Atrás vuelve al recuadro.
+- Colores de marca: fondo #0C0A1A, morado #7C3AED, foco verde lima #A3E635. Fuente Inter.
 - herramientas/ -> .bat para empaquetar, instalar en el TV y probar en el PC
 - tests/test-lib.js -> `node tests/test-lib.js`
 - pruebas/lista-prueba.m3u -> lista de ejemplo (NO va dentro de la app)
@@ -27,7 +35,8 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
   (ExoPlayer/Media3, como TiviMate): abre TS y HLS, decodificador por hardware con respaldo por software,
   reconexion automatica (se cae, se congela o se queda cargando), pantalla siempre encendida y
   filtro anti-rayas para canales entrelazados de baja calidad (`DeinterlaceEffect.java`).
-  `preparar.js` lo copia y agrega Media3 al proyecto. En LG se usa `<video>` con la misma reconexion (js/player.js).
+  `preparar.js` lo copia y agrega Media3 al proyecto. Vista previa de TV en vivo: `setRect` ubica el video en el
+  recuadro (la página queda transparente) y sin recuadro vuelve a pantalla completa. En LG se usa `<video>` con la misma reconexion (js/player.js).
 - La lista M3U puede traer `#EXTVLCOPT:http-user-agent=`, `#EXTVLCOPT:http-referrer=` o `|User-Agent=...` al final del enlace (estilo Kodi).
 - Control remoto en el reproductor: numeros = ir al canal, OK = lista (o reintentar si fallo), Atras = cerrar lista o salir. La lista se cierra sola a los 8 s.
 - Firma: siempre `android-tv/firma/debug.keystore` (en GitHub y en el PC), para que los equipos actualicen encima sin desinstalar.
