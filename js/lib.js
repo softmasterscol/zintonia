@@ -36,6 +36,35 @@
     return out || '?';
   };
 
+  // "hace 5 min", "hace 2 h", "ayer"... para "Visto hace..." en el Inicio.
+  Z.since = function (ts, now) {
+    if (!ts) { return ''; }
+    var m = Math.round(((now || new Date().getTime()) - ts) / 60000);
+    if (m < 1) { return 'hace un momento'; }
+    if (m < 60) { return 'hace ' + m + ' min'; }
+    if (m < 1440) { return 'hace ' + Math.round(m / 60) + ' h'; }
+    if (m < 2880) { return 'ayer'; }
+    return 'hace ' + Math.round(m / 1440) + ' días';
+  };
+
+  // Hora y fecha para la barra superior: "7:32 p. m." y "sáb, 3 oct".
+  var DAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  var MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  Z.clock = function (d) {
+    var h = d.getHours(), m = d.getMinutes(), ap = h < 12 ? 'a. m.' : 'p. m.';
+    h = h % 12;
+    if (h === 0) { h = 12; }
+    return { time: h + ':' + (m < 10 ? '0' : '') + m, ampm: ap, date: DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] };
+  };
+
+  // Calidad que trae el nombre del canal ("ESPN HD", "Cine 4K"...). Vacío si no dice.
+  Z.qualityTag = function (name) {
+    var m = /(^|[^a-z0-9])(4k|uhd|fhd|hd|sd)([^a-z0-9]|$)/i.exec(String(name || ''));
+    if (!m) { return ''; }
+    var q = m[2].toUpperCase();
+    return q === 'UHD' ? '4K' : q;
+  };
+
   /* ---------- almacenamiento ---------- */
   Z.store = {
     get: function (k, d) {
@@ -382,7 +411,7 @@
   };
 
   Z.pushRecent = function (ch) {
-    var out = [{ name: ch.name, group: ch.group, url: ch.url, num: ch.num, logo: ch.logo || '', ua: ch.ua || '', ref: ch.ref || '' }], i;
+    var out = [{ name: ch.name, group: ch.group, url: ch.url, num: ch.num, logo: ch.logo || '', ua: ch.ua || '', ref: ch.ref || '', at: new Date().getTime() }], i;
     for (i = 0; i < Z.recents.length && out.length < 12; i++) {
       if (Z.recents[i].url !== ch.url) { out.push(Z.recents[i]); }
     }

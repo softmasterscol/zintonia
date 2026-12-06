@@ -128,6 +128,8 @@
     Z.loadAll();
     Z.initPlayer();
     $('ver').innerHTML = 'v' + Z.version;
+    // Reloj de la barra superior
+    window.setInterval(function () { if (!Z.pl.open) { Z.updateTop(); } }, 20000);
     for (i = 0; i < nav.length; i++) {
       nav[i].addEventListener('focus', function () { /* el menú no cambia de vista hasta pulsar OK */ }, false);
     }

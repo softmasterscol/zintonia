@@ -60,69 +60,119 @@
     var out = [], i, r, ch;
     for (i = 0; i < Z.recents.length && out.length < max; i++) {
       r = Z.recents[i];
-      ch = Z.channelByUrl(r.url) || { name: r.name, group: r.group, url: r.url, num: r.num, logo: r.logo || '' };
-      out.push(ch);
+      ch = Z.channelByUrl(r.url) || r;
+      // Copia con la hora en que se vio, para "Visto hace..."
+      out.push({ list: ch.list, name: ch.name, group: ch.group, url: ch.url, num: ch.num, logo: ch.logo || '', ua: ch.ua, ref: ch.ref, at: r.at || 0 });
     }
     return out;
   }
 
-  /* ---------- inicio ---------- */
-  function renderHome(el) {
-    var h = '', i, rec, fav, groups, ch;
-    if (!Z.data.channels.length) {
-      if (Z.state.updating) {
-        h = '<div class="empty"><h1>Actualizando tus listas...</h1>' +
-          '<p>Estamos descargando tus canales. Esto puede tardar unos segundos.</p>' +
-          '<button class="f btn" tabindex="0" data-first="1" data-act="nav" data-view="lists">Ver mis listas</button></div>';
-      } else if (Z.data.lists.length) {
-        h = '<div class="empty"><h1>Tus listas necesitan actualizarse</h1>' +
-          '<p>No encontramos canales guardados. Entra a tus listas y pulsa Actualizar.</p>' +
-          '<button class="f btn primary" tabindex="0" data-first="1" data-act="nav" data-view="lists">Ir a mis listas</button></div>';
-      } else {
-        h = '<div class="empty"><img src="img/logo-512.png" width="120" height="120" alt="">' +
-          '<h1>Bienvenido a Zintonia</h1>' +
-          '<p>Para empezar, agrega tu primera lista M3U con el enlace que te dio tu proveedor.</p>' +
-          '<button class="f btn primary" tabindex="0" data-first="1" data-act="nav" data-view="add">Agregar mi primera lista</button>' +
-          '<p class="legal">' + LEGAL + '</p></div>';
-      }
-      el.innerHTML = h;
-      return;
+  /* ---------- inicio (estilo cine: banner grande + filas) ---------- */
+  var SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var ICON_PLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
+  var ICON_HEART = SVG + '<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/></svg>';
+  var ICON_GRID = SVG + '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+
+  function emptyHome() {
+    if (Z.state.updating) {
+      return '<div class="empty"><h1>Actualizando tus listas...</h1>' +
+        '<p>Estamos descargando tus canales. Esto puede tardar unos segundos.</p>' +
+        '<button class="f btn" tabindex="0" data-first="1" data-act="nav" data-view="lists">Ver mis listas</button></div>';
     }
-    rec = resolveRecents(3);
-    fav = resolveUrls(Z.favs, 6);
-    groups = Z.data.groups.slice(0, 9);
+    if (Z.data.lists.length) {
+      return '<div class="empty"><h1>Tus listas necesitan actualizarse</h1>' +
+        '<p>No encontramos canales guardados. Entra a tus listas y pulsa Actualizar.</p>' +
+        '<button class="f btn primary" tabindex="0" data-first="1" data-act="nav" data-view="lists">Ir a mis listas</button></div>';
+    }
+    return '<div class="empty"><img src="img/logo-512.png" width="132" height="132" alt="">' +
+      '<h1>Bienvenido a Zintonia</h1>' +
+      '<p>Para empezar, agrega tu primera lista M3U con el enlace que te dio tu proveedor.</p>' +
+      '<button class="f btn primary" tabindex="0" data-first="1" data-act="nav" data-view="add">Agregar mi primera lista</button>' +
+      '<p class="legal">' + LEGAL + '</p></div>';
+  }
+
+  // Banner: el último canal visto (o el primer favorito, o el primer canal de la lista).
+  function heroHtml(ch, kind) {
+    var logo = ch.logo && /^https?:\/\//i.test(ch.logo) ? esc(ch.logo) : '', meta = [], h, fav = Z.isFav(ch.url);
+    if (ch.num) { meta.push('Canal ' + esc(ch.num)); }
+    if (ch.group) { meta.push(esc(ch.group)); }
+    if (kind === 'recent' && ch.at) { meta.push('Visto ' + esc(Z.since(ch.at))); }
+    h = '<div class="hero"><div class="hart">' +
+      (logo ? '<img class="hblur" src="' + logo + '" alt="" onerror="this.parentNode.removeChild(this)">' : '') +
+      '<div class="hshade"></div><div class="hfade"></div>' +
+      '<div class="hcard"><span class="hini">' + esc(Z.initials(ch.name)) + '</span>' + logoImg(ch) + '<span class="live">EN VIVO</span></div></div>' +
+      '<div class="hkick"><span class="dot"></span>' + (kind === 'recent' ? 'Último canal que viste' : kind === 'fav' ? 'De tus favoritos' : 'En tu lista') + '</div>' +
+      '<div class="htitle">' + esc(ch.name) + '</div>' +
+      '<div class="hmeta">' + meta.join('<i></i>') + '</div>' +
+      '<div class="hbtns">' +
+        '<button class="f btn primary" tabindex="0" data-first="1" data-top="1" data-act="play" data-src="hero" data-i="0">' + ICON_PLAY + (kind === 'recent' ? 'Seguir viendo' : 'Ver ahora') + '</button>' +
+        '<button class="f btn' + (fav ? ' on' : '') + '" tabindex="0" data-top="1" data-act="hero-fav">' + ICON_HEART + (fav ? 'En favoritos' : 'Favorito') + '</button>' +
+        (ch.group ? '<button class="f btn" tabindex="0" data-top="1" data-act="hero-group">' + ICON_GRID + 'Ver grupo</button>' : '') +
+      '</div></div>';
+    return h;
+  }
+
+  function renderHome(el) {
+    var h = '', i, rec, fav, groups, ch, hero, kind;
+    if (!Z.data.channels.length) { el.innerHTML = emptyHome(); return; }
+    rec = resolveRecents(12);
+    fav = resolveUrls(Z.favs, 20);
+    groups = Z.data.groups.slice(0, 14);
+    if (rec.length) { hero = rec[0]; kind = 'recent'; }
+    else if (fav.length) { hero = fav[0]; kind = 'fav'; }
+    else { hero = Z.data.channels[0]; kind = 'list'; }
+    Z.srcs.hero = [hero];
     Z.srcs.recents = rec;
     Z.srcs.favs = fav;
     Z.srcs.groups = groups;
 
-    h += '<button class="f searchbar" tabindex="0" data-first="1" data-act="nav" data-view="search">' +
-      '<span class="sl">' + ICON_SEARCH + 'Buscar canal, grupo o número</span><span class="pill">Voz</span></button>';
-
+    h += '<div id="home" class="scroller free" data-pad="60">' + heroHtml(hero, kind);
     if (rec.length) {
-      h += '<h2>Continuar viendo</h2><div class="cards">';
+      h += '<div class="hsec"><h2>Continuar viendo</h2><div class="scroller hrow">';
       for (i = 0; i < rec.length; i++) {
         ch = rec[i];
-        h += '<div class="card f" tabindex="0" data-act="play" data-src="recents" data-i="' + i + '">' +
-          '<div class="thumb"><span class="ini">' + esc(Z.initials(ch.name)) + '</span>' + logoImg(ch) + '<span class="live">EN VIVO</span></div>' +
-          '<div class="cn">' + esc(ch.name) + '</div><div class="cg">' + esc(ch.num) + ' · ' + esc(ch.group) + '</div></div>';
+        h += '<div class="ccard f" tabindex="0" data-act="play" data-src="recents" data-i="' + i + '">' +
+          '<div class="cthumb"><span class="ini">' + esc(Z.initials(ch.name)) + '</span>' + logoImg(ch) +
+          (i === 0 ? '<span class="bar"></span>' : '') + '</div>' +
+          '<div class="cn">' + esc(ch.name) + '</div><div class="cg">' +
+          (ch.at ? 'Visto ' + esc(Z.since(ch.at)) : esc(ch.num) + ' · ' + esc(ch.group)) + '</div></div>';
       }
-      h += '</div>';
+      h += '</div></div>';
     }
     if (fav.length) {
-      h += '<h2>Favoritos</h2><div class="tiles">';
+      h += '<div class="hsec"><h2>Canales favoritos<span>' + Z.favs.length + '</span></h2><div class="scroller hrow">';
       for (i = 0; i < fav.length; i++) {
-        h += '<div class="tile f" tabindex="0" data-act="play" data-src="favs" data-i="' + i + '" title="' + esc(fav[i].name) + '">' +
-          '<span class="ti">' + esc(Z.initials(fav[i].name)) + '</span>' + logoImg(fav[i]) + '<span class="tn">' + esc(fav[i].num) + '</span></div>';
+        ch = fav[i];
+        h += '<div class="fcard f" tabindex="0" data-act="play" data-src="favs" data-i="' + i + '">' +
+          '<div class="logo">' + esc(Z.initials(ch.name)) + logoImg(ch) + '</div>' +
+          '<div class="fi"><div class="cn">' + esc(ch.name) + '</div><div class="cg">' + esc(ch.num) + ' · ' + esc(ch.group) + '</div></div></div>';
       }
-      h += '</div>';
+      h += '</div></div>';
     }
-    h += '<h2>Grupos</h2><div class="chips">';
+    h += '<div class="hsec"><h2>Grupos<span>' + Z.data.groups.length + '</span></h2><div class="scroller hrow">' +
+      '<div class="f gtile all" tabindex="0" data-act="group-all"><div class="gn">Todos los canales</div><div class="gc">' + Z.data.channels.length + ' canales</div></div>';
     for (i = 0; i < groups.length; i++) {
-      h += '<button class="f chip" tabindex="0" data-act="group" data-i="' + i + '">' + esc(groups[i].name) + ' · ' + groups[i].count + '</button>';
+      h += '<div class="f gtile" tabindex="0" data-act="group" data-i="' + i + '"><div class="gn">' + esc(groups[i].name) + '</div><div class="gc">' + groups[i].count + ' canales</div></div>';
     }
-    h += '<button class="f chip all" tabindex="0" data-act="group-all">Todos · ' + Z.data.channels.length + '</button></div>';
+    h += '</div></div></div>';
     el.innerHTML = h;
+    // Al bajar por las filas se esconde la barra superior para que no tape nada.
+    $('home').addEventListener('scroll', function () {
+      if (this.scrollTop > 20) { Z.addClass($('top'), 'dim'); } else { Z.removeClass($('top'), 'dim'); }
+    }, false);
   }
+
+  /* ---------- barra superior: listas y reloj ---------- */
+  Z.updateTop = function () {
+    var c = Z.clock(new Date()), l = Z.data.lists, p = $('tLists'), name;
+    $('tTime').innerHTML = c.time + '<small>' + c.ampm + '</small>';
+    $('tDate').innerHTML = c.date;
+    if (!l.length) { Z.addClass(p, 'hidden'); return; }
+    name = l.length === 1 ? l[0].name : l.length + ' listas';
+    p.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>' +
+      esc(name) + '<span>' + Z.data.channels.length + ' canales</span>';
+    Z.removeClass(p, 'hidden');
+  };
 
   /* ---------- búsqueda ---------- */
   function updateQuery() {
@@ -274,6 +324,8 @@
       b = $('n-' + navs[i]);
       if (navs[i] === active) { Z.addClass(b, 'on'); } else { Z.removeClass(b, 'on'); }
     }
+    Z.removeClass($('top'), 'dim');
+    Z.updateTop();
     if (!keepFocus) { Z.focusFirst(el); }
   };
 
@@ -319,6 +371,17 @@
       if (arr[i]) { Z.play(arr[i], arr, i); }
     }
     else if (act === 'group') { Z.state.group = Z.srcs.groups[i].name; Z.state.q = ''; Z.showView('search'); }
+    else if (act === 'hero-fav') {
+      arr = Z.srcs.hero || [];
+      if (!arr[0]) { return; }
+      var added = Z.toggleFav(arr[0].url);
+      Z.toast(added ? 'Agregado a favoritos' : 'Quitado de favoritos');
+      el.innerHTML = ICON_HEART + (added ? 'En favoritos' : 'Favorito');
+    }
+    else if (act === 'hero-group') {
+      arr = Z.srcs.hero || [];
+      if (arr[0]) { Z.state.group = arr[0].group; Z.state.q = ''; Z.showView('search'); }
+    }
     else if (act === 'group-all') { Z.state.group = ''; Z.state.q = ''; Z.showView('search'); }
     else if (act === 'clear-group') { Z.state.group = ''; Z.refreshSearch(); Z.focusFirst(); }
     else if (act === 'key') { Z.typeKey(el.getAttribute('data-ch')); }
