@@ -359,6 +359,7 @@
     Z.removeClass($('stage'), 'hidden');
     message('');
     Z.showView(Z.state.view, true);
+    if (Z.state.view === 'live' && Z.liveSync) { Z.liveSync(); }
     var first = Z.candidates()[0];
     if (document.activeElement === document.body && first) { Z.focusEl(first); }
   };
