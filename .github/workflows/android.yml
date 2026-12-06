@@ -10,33 +10,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-      - name: Preparar proyecto Android
-        working-directory: android-tv
-        run: node preparar.js
-      - name: Usar llave de firma fija
-        run: |
-          mkdir -p ~/.android
-          cp android-tv/firma/debug.keystore ~/.android/debug.keystore
-      - name: Compilar APK
-        working-directory: android-tv/android
+      - uses: gradle/actions/setup-gradle@v4
+      # App nativa (Kotlin). La versión web anterior (android-tv/) ya no se publica.
+      - name: Pruebas y APK
+        working-directory: android-app
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew :app:testReleaseUnitTest :app:assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: Zintonia-android
-          path: android-tv/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android-app/app/build/outputs/apk/release/app-release.apk
       - name: Publicar release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android-tv/android/app/build/outputs/apk/debug/app-debug.apk Zintonia-android.apk
+          cp android-app/app/build/outputs/apk/release/app-release.apk Zintonia-android.apk
           gh release delete apk-latest --yes --cleanup-tag || true
-          gh release create apk-latest Zintonia-android.apk --title "Zintonia Android (APK)" --notes "APK de prueba compilado automaticamente"
+          gh release create apk-latest Zintonia-android.apk --title "Zintonia Android (APK)" --notes "App nativa para Android TV y Fire TV, compilada automaticamente"

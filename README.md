@@ -25,26 +25,32 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
 2. PC: `npm install -g @webos-tools/cli` (una vez).
 3. Doble clic en herramientas\instalar_en_tv.bat.
 
-## Android TV / Fire TV / Onn (android-tv/)
-- Mismo codigo web envuelto con Capacitor. `herramientas\android_compilar.bat` genera `dist\Zintonia-android.apk`.
-- Requiere: Node.js y Android Studio (abrirlo una vez para que instale el SDK).
-- `herramientas\android_instalar.bat` lo instala por red (depuracion ADB activada en el equipo) o copia el APK por USB.
-- android-tv/android y android-tv/www se regeneran solos: no editar a mano. Cambios de TV en android-tv/overrides.
-- Minimo Android 7 (API 24).
-- Reproductor: en Android/Fire TV usa el reproductor nativo `android-tv/overrides/java/ZPlayerPlugin.java`
-  (ExoPlayer/Media3, como TiviMate): abre TS y HLS, decodificador por hardware con respaldo por software,
-  reconexion automatica (se cae, se congela o se queda cargando), pantalla siempre encendida y
-  filtro anti-rayas para canales entrelazados de baja calidad (`DeinterlaceEffect.java`).
-  `preparar.js` lo copia y agrega Media3 al proyecto. Vista previa de TV en vivo: `setRect` ubica el video en el
-  recuadro (la página queda transparente) y sin recuadro vuelve a pantalla completa. En LG se usa `<video>` con la misma reconexion (js/player.js).
-- La lista M3U puede traer `#EXTVLCOPT:http-user-agent=`, `#EXTVLCOPT:http-referrer=` o `|User-Agent=...` al final del enlace (estilo Kodi).
-- Control remoto en el reproductor: numeros = ir al canal, OK = lista (o reintentar si fallo), Atras = cerrar lista o salir. La lista se cierra sola a los 8 s.
-- Firma: siempre `android-tv/firma/debug.keystore` (en GitHub y en el PC), para que los equipos actualicen encima sin desinstalar.
-- versionCode = minutos desde 1970 (siempre sube); versionName = `android-tv/package.json`.
-- `android-tv/seed/seed.js` precarga una lista publica de prueba en equipos nuevos.
+## Android TV / Fire TV / Onn: app nativa en Kotlin (android-app/) — desde 1.0.0
+- App nativa con Jetpack Compose y Media3/ExoPlayer: el mismo diseño y las mismas funciones de la versión web,
+  pero más rápida (sin WebView) y con un solo reproductor para la vista previa y la pantalla completa.
+- `herramientas\android_compilar.bat` corre las pruebas y genera `dist\Zintonia-android.apk` (necesita Android Studio
+  abierto una vez para que instale Java y el SDK). `herramientas\android_instalar.bat` lo instala por red.
+- Mismo applicationId (`com.softmasterscol.zintonia`) y misma firma (`android-tv/firma/debug.keystore`):
+  instala encima de la versión web sin desinstalar. versionCode = minutos desde 1970 (siempre sube); versionName en
+  `android-app/app/build.gradle.kts` (`zVersion`).
+- Datos del usuario: al abrir por primera vez, `data/WebMigration.kt` lee lo que guardó la versión web
+  (listas, canales, favoritos, recientes, formato) y lo pasa a la app nativa. Se hace una sola vez.
+- Equipos nuevos: se precarga una lista pública de prueba en español (una sola vez).
+- Código:
+  - `data/` M3U (`M3u.kt`, con `#EXTVLCOPT` y `|User-Agent=` estilo Kodi), búsqueda tolerante (`Search.kt`),
+    listas/favoritos/recientes guardados en el equipo (`Repo.kt`), textos (`Text.kt`).
+  - `player/ZPlayer.kt`: ExoPlayer con TS y HLS, decodificador por hardware con respaldo por software,
+    reconexión automática, vigilancia de imagen congelada (posición y cuadros decodificados) y de carga eterna.
+    Sin filtros de video por GPU (el filtro anti-rayas de la versión web era la causa más probable de los canales congelados).
+  - `ui/` pantallas en Compose. Todo se diseña a 1280 x 720 y se escala a la pantalla.
+- Control remoto en pantalla completa: ▲▼ o CH+/CH- = cambiar canal, OK o ▶ = lista de canales (o reintentar si falló),
+  ◀ = formato (original, llenar, estirar), números = ir al canal, amarillo = favorito, Atrás = volver a la vista previa o salir.
+- Pruebas: `cd android-app && gradlew :app:testReleaseUnitTest` (las mismas de `tests/test-lib.js`).
+  Capturas de todas las pantallas sin TV: `gradlew :app:testDebugUnitTest -Pcapturas` (quedan en `android-app/capturas/`).
+- La carpeta `android-tv/` (Capacitor) queda solo como referencia; ya no se publica.
 
 ## Descarga del APK Android (Downloader)
 
 - Código de Downloader: **2557242** (aftv.news/2557242)
 - Apunta a: https://github.com/softmasterscol/zintonia/releases/download/apk-latest/Zintonia-android.apk
-- El enlace es fijo: cada push a `main` recompila y reemplaza el APK.
+- El enlace es fijo: cada push a `main` corre las pruebas, recompila la app nativa y reemplaza el APK.
