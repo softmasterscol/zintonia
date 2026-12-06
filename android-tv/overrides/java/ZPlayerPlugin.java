@@ -298,10 +298,10 @@ public class ZPlayerPlugin extends Plugin {
             m.topMargin = 0;
         } else {
             float scale = wv.getWidth() / 1280f;
-            m.width = Math.max(1, Math.round(rect.optDouble("w", 0) * scale));
-            m.height = Math.max(1, Math.round(rect.optDouble("h", 0) * scale));
-            m.leftMargin = wv.getLeft() + Math.round(rect.optDouble("x", 0) * scale);
-            m.topMargin = wv.getTop() + Math.round(rect.optDouble("y", 0) * scale);
+            m.width = Math.max(1, (int) Math.round(rect.optDouble("w", 0) * scale));
+            m.height = Math.max(1, (int) Math.round(rect.optDouble("h", 0) * scale));
+            m.leftMargin = wv.getLeft() + (int) Math.round(rect.optDouble("x", 0) * scale);
+            m.topMargin = wv.getTop() + (int) Math.round(rect.optDouble("y", 0) * scale);
         }
         view.setLayoutParams(m);
         view.requestLayout();
