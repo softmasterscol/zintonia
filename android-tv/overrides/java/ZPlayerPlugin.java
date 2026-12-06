@@ -174,10 +174,12 @@ public class ZPlayerPlugin extends Plugin {
         final String fit = call.getString("fit", "contain");
         final boolean software = Boolean.TRUE.equals(call.getBoolean("software", false));
         final boolean tunnel = Boolean.TRUE.equals(call.getBoolean("tunneling", false));
+        final JSObject rect = call.getObject("rect", null);
         handler.post(new Runnable() {
             @Override
             public void run() {
                 ensureView();
+                applyRect(rect);
                 forceSoftware = software;
                 tunneling = tunnel;
                 anamorphic = false;
@@ -268,6 +270,43 @@ public class ZPlayerPlugin extends Plugin {
         });
     }
 
+    // Vista previa: el video se dibuja solo en un recuadro de la página (x, y, w, h en puntos de la
+    // página de 1280x720). Sin recuadro vuelve a pantalla completa, sin recargar el canal.
+    @PluginMethod
+    public void setRect(final PluginCall call) {
+        final JSObject rect = call.getObject("rect", null);
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                ensureView();
+                applyRect(rect);
+                call.resolve();
+            }
+        });
+    }
+
+    private void applyRect(JSObject rect) {
+        if (view == null) { return; }
+        ViewGroup.LayoutParams lp = view.getLayoutParams();
+        if (!(lp instanceof ViewGroup.MarginLayoutParams)) { return; }
+        ViewGroup.MarginLayoutParams m = (ViewGroup.MarginLayoutParams) lp;
+        WebView wv = getBridge().getWebView();
+        if (rect == null || wv == null || wv.getWidth() == 0) {
+            m.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            m.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            m.leftMargin = 0;
+            m.topMargin = 0;
+        } else {
+            float scale = wv.getWidth() / 1280f;
+            m.width = Math.max(1, Math.round(rect.optDouble("w", 0) * scale));
+            m.height = Math.max(1, Math.round(rect.optDouble("h", 0) * scale));
+            m.leftMargin = wv.getLeft() + Math.round(rect.optDouble("x", 0) * scale);
+            m.topMargin = wv.getTop() + Math.round(rect.optDouble("y", 0) * scale);
+        }
+        view.setLayoutParams(m);
+        view.requestLayout();
+    }
+
     @PluginMethod
     public void pause(final PluginCall call) {
         handler.post(new Runnable() {
@@ -339,6 +378,8 @@ public class ZPlayerPlugin extends Plugin {
         WebView wv = getBridge().getWebView();
         ViewGroup parent = (ViewGroup) wv.getParent();
         parent.addView(view, 0, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // Con la vista previa la página queda transparente: fuera del recuadro se ve este color de fondo.
+        parent.setBackgroundColor(Color.parseColor("#0C0A1A"));
         wv.setBackgroundColor(Color.TRANSPARENT);
         wv.requestFocus();
     }

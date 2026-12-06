@@ -95,6 +95,28 @@
         }
       }
     }
+    // En el menú lateral, arriba/abajo se queda en el menú.
+    var sideEl = document.getElementById('side');
+    if ((dir === 'up' || dir === 'down') && sideEl && sideEl.contains(cur)) {
+      var navs = sideEl.querySelectorAll('.f'), n;
+      for (n = 0; n < navs.length; n++) {
+        if (navs[n] === cur) {
+          if (navs[n + (dir === 'down' ? 1 : -1)]) { Z.focusEl(navs[n + (dir === 'down' ? 1 : -1)]); }
+          return;
+        }
+      }
+    }
+    // En una columna (lista de canales, grupos...), arriba/abajo no se sale de la columna.
+    var col = scrollerOf(cur);
+    if ((dir === 'up' || dir === 'down') && col && Z.hasClass(col, 'col')) {
+      var its = col.querySelectorAll('.f'), m;
+      for (m = 0; m < its.length; m++) {
+        if (its[m] === cur) {
+          if (its[m + (dir === 'down' ? 1 : -1)]) { Z.focusEl(its[m + (dir === 'down' ? 1 : -1)]); }
+          return;
+        }
+      }
+    }
     var r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     var cands = Z.candidates(), best = null, bestScore = 1e9, i, el, q, dx, dy, prim, orth, score;
     // Izquierda/derecha: si hay algo a la misma altura, se prefiere eso.

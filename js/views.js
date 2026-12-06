@@ -47,6 +47,8 @@
       '<span class="num">' + esc(ch.num) + '</span></div>';
   }
 
+  Z.resolveUrls = resolveUrls;
+  Z.resolveRecents = resolveRecents;
   function resolveUrls(urls, max) {
     var out = [], i, ch;
     for (i = 0; i < urls.length && out.length < max; i++) {
@@ -150,9 +152,9 @@
       h += '</div></div>';
     }
     h += '<div class="hsec"><h2>Grupos<span>' + Z.data.groups.length + '</span></h2><div class="scroller hrow">' +
-      '<div class="f gtile all" tabindex="0" data-act="group-all"><div class="gn">Todos los canales</div><div class="gc">' + Z.data.channels.length + ' canales</div></div>';
+      '<div class="f gtile all" tabindex="0" data-act="live-group" data-k="all"><div class="gn">Todos los canales</div><div class="gc">' + Z.data.channels.length + ' canales</div></div>';
     for (i = 0; i < groups.length; i++) {
-      h += '<div class="f gtile" tabindex="0" data-act="group" data-i="' + i + '"><div class="gn">' + esc(groups[i].name) + '</div><div class="gc">' + groups[i].count + ' canales</div></div>';
+      h += '<div class="f gtile" tabindex="0" data-act="live-group" data-k="' + esc('g:' + groups[i].name) + '"><div class="gn">' + esc(groups[i].name) + '</div><div class="gc">' + groups[i].count + ' canales</div></div>';
     }
     h += '</div></div></div>';
     el.innerHTML = h;
@@ -311,11 +313,13 @@
   }
 
   /* ---------- cambio de vista ---------- */
-  var RENDER = { home: renderHome, search: renderSearch, favs: renderFavs, lists: renderLists, add: renderAdd };
+  var RENDER = Z.views = { home: renderHome, search: renderSearch, favs: renderFavs, lists: renderLists, add: renderAdd };
 
   Z.showView = function (name, keepFocus) {
-    var el = $('main'), navs = ['home', 'search', 'favs', 'lists'], i, b, active;
+    var el = $('main'), navs = ['home', 'search', 'live', 'favs', 'lists'], i, b, active;
     if (!RENDER[name]) { name = 'home'; }
+    // La vista previa solo vive en TV en vivo.
+    if (name !== 'live' && Z.previewStop) { Z.previewStop(); }
     Z.state.view = name;
     el.className = 'v-' + name;
     RENDER[name](el);
@@ -380,8 +384,10 @@
     }
     else if (act === 'hero-group') {
       arr = Z.srcs.hero || [];
-      if (arr[0]) { Z.state.group = arr[0].group; Z.state.q = ''; Z.showView('search'); }
+      if (arr[0]) { Z.state.liveKey = 'g:' + arr[0].group; Z.state.liveUrl = arr[0].url; Z.showView('live'); }
     }
+    else if (act === 'live-group') { Z.state.liveKey = el.getAttribute('data-k'); Z.showView('live'); }
+    else if (act === 'lgroup') { Z.liveActivate(el); }
     else if (act === 'group-all') { Z.state.group = ''; Z.state.q = ''; Z.showView('search'); }
     else if (act === 'clear-group') { Z.state.group = ''; Z.refreshSearch(); Z.focusFirst(); }
     else if (act === 'key') { Z.typeKey(el.getAttribute('data-ch')); }
