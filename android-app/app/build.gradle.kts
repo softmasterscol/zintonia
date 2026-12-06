@@ -6,7 +6,7 @@ plugins {
 
 // Versión visible (la misma de softmasters.project.json). El código son los minutos desde 1970:
 // siempre sube, así Android acepta instalar encima de la versión anterior (web o nativa).
-val zVersion = "1.0.1"
+val zVersion = "1.1.0"
 val zCode = (System.currentTimeMillis() / 60000L).toInt()
 
 android {
@@ -19,6 +19,8 @@ android {
         targetSdk = 35
         versionCode = zCode
         versionName = zVersion
+        // Solo procesadores ARM (TV box, Fire TV, Onn): así el APK no carga librerías que no se usan.
+        if (!project.hasProperty("todasAbi")) ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
 
     // Siempre la misma llave (android-tv/firma/debug.keystore): los equipos actualizan sin desinstalar.
@@ -76,6 +78,8 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("androidx.media3:media3-datasource-okhttp:$media3")
     implementation("androidx.media3:media3-ui:$media3")
+    // Decodificadores FFmpeg (MPEG-2, MP2, AC-3...) para canales que el equipo no sabe abrir. Licencia GPL-3.
+    implementation("io.github.anilbeesetti:nextlib-media3ext:$media3-0.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt.coil3:coil-compose:3.3.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")

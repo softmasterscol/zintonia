@@ -48,7 +48,18 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
   ◀ = formato (original, llenar, estirar), números = ir al canal, amarillo = favorito, Atrás = volver a la vista previa o salir.
 - Pruebas: `cd android-app && gradlew :app:testReleaseUnitTest` (las mismas de `tests/test-lib.js`).
   Capturas de todas las pantallas sin TV: `gradlew :app:testDebugUnitTest -Pcapturas` (quedan en `android-app/capturas/`).
+- Decodificadores propios (desde 1.1.0): muchos canales nacionales (Canal 1, Capital, Señal Colombia, Citytv,
+  Trece, canales regionales) llegan en MPEG-2 con audio MP2, y Caracol/RCN HD2 en H.264 con audio MP2. Muchos
+  TV box y Fire TV no traen decodificador para eso (Jellyfin los convierte en el servidor; la app no puede).
+  Por eso la app incluye FFmpeg mediante NextLib (`io.github.anilbeesetti:nextlib-media3ext`): primero usa el
+  decodificador del equipo y, si no sabe abrir el formato o falla, usa FFmpeg. Probado en un emulador Android 9
+  sin decodificadores MPEG-2/MP2 con segmentos reales de Canal 1 y Caracol HD2.
+- Solo se empaquetan librerías ARM (armeabi-v7a, arm64-v8a). Para probar en un emulador x86_64:
+  `gradlew :app:assembleDebug -PtodasAbi`.
 - La carpeta `android-tv/` (Capacitor) queda solo como referencia; ya no se publica.
+
+## Licencia
+GPL-3.0 (archivo `LICENSE`), porque la app incluye NextLib, que es GPL-3.0. El código fuente es este repositorio.
 
 ## Descarga del APK Android (Downloader)
 

@@ -23,14 +23,13 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.DefaultHlsExtractorFactory
 import androidx.media3.exoplayer.hls.HlsMediaSource
-import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
-import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 import androidx.media3.ui.AspectRatioFrameLayout
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import com.softmasterscol.zintonia.data.Channel
 import com.softmasterscol.zintonia.data.Repo
 import okhttp3.OkHttpClient
@@ -207,10 +206,15 @@ class ZPlayer(private val ctx: Context) {
         val cur = exo
         if (cur != null && softwareInPlayer == preferSoftware) return cur
         cur?.release()
-        val renderers = DefaultRenderersFactory(ctx)
+        // Decodificadores: primero los del equipo (por hardware) y, si el equipo no sabe abrir el formato
+        // (MPEG-2 y audio MP2 de los canales nacionales, AC-3...), los de FFmpeg incluidos en la app.
+        // Si el del equipo falla, se pasa a FFmpeg primero.
+        val renderers = NextRenderersFactory(ctx)
             .setEnableDecoderFallback(true)
-            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
-        if (preferSoftware) renderers.setMediaCodecSelector(SOFTWARE_FIRST)
+            .setExtensionRendererMode(
+                if (preferSoftware) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+            )
         // Arranca con 2,5 s guardados y junta hasta 50 s: aguanta cortes cortos de la red.
         val load = DefaultLoadControl.Builder()
             .setBufferDurationsMs(15_000, 50_000, 2_500, 5_000)
@@ -459,13 +463,5 @@ class ZPlayer(private val ctx: Context) {
             return s.contains(".m3u8") || s.contains("type=m3u8") || s.contains("output=hls") || s.contains("/hls/")
         }
 
-        // Igual que el selector normal, pero pone primero los decodificadores por software.
-        private val SOFTWARE_FIRST = MediaCodecSelector { mime, secure, tunneling ->
-            val all = MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunneling)
-            val soft = ArrayList<MediaCodecInfo>()
-            val hard = ArrayList<MediaCodecInfo>()
-            for (i in all) if (i.softwareOnly) soft.add(i) else hard.add(i)
-            soft + hard
-        }
     }
 }
