@@ -56,23 +56,24 @@ class MainActivity : ComponentActivity() {
         }
         val missing = try { Repo.loadSaved() } catch (e: Exception) { Repo.lists }
 
+        Repo.loading = false
+        Repo.updating = true
         // Primera vez: una lista de prueba en español para que la app no arranque vacía.
         if (Repo.lists.isEmpty() && !Repo.flag("seeded")) {
             Repo.setFlag("seeded")
-            Repo.updating = true
-            Repo.loading = false
             try { Repo.addList("Español (prueba)", SEED_URL) } catch (_: Exception) { }
-            Repo.updating = false
-            return
         }
-        Repo.loading = false
-        if (missing.isNotEmpty()) {
-            Repo.updating = true
-            for (l: M3uList in missing) {
-                try { Repo.download(l) } catch (_: Exception) { }
-            }
-            Repo.updating = false
+        // Canales nacionales de Colombia: se agrega una sola vez (también a quien ya tenía la app).
+        // Si el usuario la quita, no vuelve a aparecer.
+        // Si falla la descarga (sin internet), se intenta otra vez la próxima vez que se abra.
+        if (!Repo.flag("seedCo")) {
+            if (Repo.lists.any { it.url == SEED_CO_URL }) Repo.setFlag("seedCo")
+            else try { Repo.addList("Colombia", SEED_CO_URL); Repo.setFlag("seedCo") } catch (_: Exception) { }
         }
+        for (l: M3uList in missing) {
+            try { Repo.download(l) } catch (_: Exception) { }
+        }
+        Repo.updating = false
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -97,5 +98,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val SEED_URL = "https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/languages/spa.m3u"
+        const val SEED_CO_URL = "https://cdn.jsdelivr.net/gh/iptv-org/iptv@gh-pages/countries/co.m3u"
     }
 }

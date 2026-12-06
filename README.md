@@ -35,7 +35,8 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
   `android-app/app/build.gradle.kts` (`zVersion`).
 - Datos del usuario: al abrir por primera vez, `data/WebMigration.kt` lee lo que guardó la versión web
   (listas, canales, favoritos, recientes, formato) y lo pasa a la app nativa. Se hace una sola vez.
-- Equipos nuevos: se precarga una lista pública de prueba en español (una sola vez).
+- Listas precargadas (iptv-org, canales abiertos): "Español (prueba)" en equipos nuevos y "Colombia"
+  (`countries/co.m3u`, canales nacionales) en todos los equipos. Cada una se agrega una sola vez: si el usuario la quita, no vuelve.
 - Código:
   - `data/` M3U (`M3u.kt`, con `#EXTVLCOPT` y `|User-Agent=` estilo Kodi), búsqueda tolerante (`Search.kt`),
     listas/favoritos/recientes guardados en el equipo (`Repo.kt`), textos (`Text.kt`).
