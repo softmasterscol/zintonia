@@ -32,6 +32,10 @@
     {
       "label": "Android: instalar en TV box por red",
       "run": "herramientas\\android_instalar.bat"
+    },
+    {
+      "label": "Android: instalar la última versión publicada por ADB",
+      "run": "herramientas\\android_instalar_ultima.bat"
     }
   ],
   "reminders": [
