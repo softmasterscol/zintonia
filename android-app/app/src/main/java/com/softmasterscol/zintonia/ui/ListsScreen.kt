@@ -155,6 +155,9 @@ fun ListsScreen() {
 @Composable
 private fun CheckCard() {
     val shape = RoundedCornerShape(16.dp)
+    val scope = rememberCoroutineScope()
+    var armPurge by remember { mutableStateOf(false) }
+    var purging by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().clip(shape).background(Color(0xE61B1638)).border(1.dp, Z.Line, shape).padding(16.dp)
     ) {
@@ -185,6 +188,38 @@ private fun CheckCard() {
             }
             Spacer(Modifier.width(10.dp))
             ZButton(if (Repo.hideDead) "Mostrar todos" else "Ocultar los que fallan", { Repo.toggleHideDead(!Repo.hideDead) }, height = 46.dp)
+        }
+        // Eliminar de raíz: lo que falla sale de las listas y no vuelve al actualizarlas.
+        val purgeable = Repo.dead.count { it.value != Verdict.SLOW.label }
+        if (!Checker.running && (purgeable > 0 || Repo.removed.isNotEmpty())) {
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (purgeable > 0) {
+                    ZButton(if (purging) "Eliminando..." else if (armPurge) "Confirmar: eliminar $purgeable" else "Eliminar los que fallan ($purgeable)", {
+                        if (purging) return@ZButton
+                        if (!armPurge) { armPurge = true; return@ZButton }
+                        armPurge = false; purging = true
+                        scope.launch {
+                            val n = Repo.purgeDead()
+                            purging = false
+                            Nav.toast("$n canales eliminados de tus listas")
+                        }
+                    }, danger = true, height = 44.dp)
+                    Spacer(Modifier.width(10.dp))
+                }
+                if (Repo.removed.isNotEmpty()) {
+                    ZButton(if (purging) "Recuperando..." else "Recuperar eliminados (${Repo.removed.size})", {
+                        if (purging) return@ZButton
+                        purging = true
+                        scope.launch {
+                            Repo.restoreRemoved()
+                            purging = false
+                            Nav.toast("Listas descargadas otra vez con todos sus canales")
+                        }
+                    }, height = 44.dp)
+                }
+            }
+            T("Los lentos no se eliminan: dependen de tu internet. Los eliminados no vuelven al actualizar las listas.", 13, Modifier.padding(top = 8.dp), color = Z.Muted3, maxLines = 2)
         }
         if (Checker.running && Checker.total > 0) {
             Spacer(Modifier.height(12.dp))

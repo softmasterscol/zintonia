@@ -75,6 +75,9 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
     decodificación; no la red de la casa), lo marca CAÍDO. Si un canal marcado se logra ver, se desmarca solo.
   - "Ocultar los que fallan" los quita de TV en vivo, Buscar e Inicio. No se borran. Se guarda en `caidos.dat`
     (enlace y motivo).
+  - "Eliminar los que fallan" (desde 1.5.0) los borra de raíz de las listas guardadas, menos los LENTOS (dependen
+    del internet de la casa). Quedan anotados en `eliminados.dat` y se saltan cada vez que se actualiza una lista, así
+    no vuelven. "Recuperar eliminados" borra esa nota y descarga otra vez las listas completas. Prueba: `PurgeTest.kt`.
 - Solo se empaquetan librerías ARM (armeabi-v7a, arm64-v8a). Para probar en un emulador x86_64:
   `gradlew :app:assembleDebug -PtodasAbi`.
 - La carpeta `android-tv/` (Capacitor) queda solo como referencia; ya no se publica.

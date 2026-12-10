@@ -50,6 +50,8 @@ object Repo {
     /** Ocultar los canales caídos en TV en vivo, Buscar e Inicio. */
     var hideDead by mutableStateOf(false); private set
     var lastCheck by mutableStateOf(0L); private set
+    /** Canales eliminados de raíz (por enlace): no vuelven al actualizar las listas. */
+    var removed by mutableStateOf<Set<String>>(emptySet()); private set
 
     private var favSet: Set<String> = emptySet()
     private var byUrl: Map<String, Channel> = emptyMap()
@@ -72,6 +74,7 @@ object Repo {
         recents = readRecents()
         hideDead = prefs.getBoolean("hideDead", false)
         lastCheck = prefs.getLong("lastCheck", 0L)
+        removed = try { removedFile().readLines().filter { it.isNotBlank() }.toHashSet() } catch (e: Exception) { emptySet() }
         // Una línea por canal: "enlace<TAB>motivo" (antes de 1.4.0 solo el enlace).
         dead = try {
             deadFile().readLines().filter { it.isNotBlank() }.associate { l ->
@@ -165,6 +168,45 @@ object Repo {
         if (hideDead) rebuild()
     }
 
+    /**
+     * Elimina de raíz los canales que fallaron (menos los lentos, que dependen del internet de la casa):
+     * salen de las listas guardadas y quedan anotados para que no vuelvan al actualizar.
+     * Devuelve cuántos se eliminaron.
+     */
+    suspend fun purgeDead(): Int {
+        val urls = dead.filterValues { it != Verdict.SLOW.label }.keys.toHashSet()
+        if (urls.isEmpty()) return 0
+        val newRemoved = HashSet(removed).apply { addAll(urls) }
+        var n = 0
+        withContext(Dispatchers.IO) {
+            for (l in lists) {
+                val chs = perList[l.id] ?: continue
+                val keep = chs.filter { !urls.contains(it.url) }
+                if (keep.size == chs.size) continue
+                n += chs.size - keep.size
+                writeChannels(file(l.id), keep)
+                perList[l.id] = keep
+            }
+            removedFile().writeText(newRemoved.joinToString("\n"))
+        }
+        removed = newRemoved
+        lists = lists.map { l -> perList[l.id]?.let { l.copy(count = it.size) } ?: l }
+        writeLists()
+        dead = dead.filterKeys { !urls.contains(it) }
+        writeDead()
+        rebuild()
+        return n
+    }
+
+    /** Olvida los eliminados y descarga otra vez las listas para recuperarlos. */
+    suspend fun restoreRemoved() {
+        removed = emptySet()
+        withContext(Dispatchers.IO) { removedFile().delete() }
+        for (l in lists) try { download(l) } catch (_: Exception) { }
+    }
+
+    private fun removedFile() = File(dir, "eliminados.dat")
+
     fun toggleHideDead(on: Boolean) {
         hideDead = on
         prefs.edit().putBoolean("hideDead", on).apply()
@@ -214,8 +256,11 @@ object Repo {
                 }
                 if (!result.looksLikeM3u) throw ListError("El enlace no parece una lista M3U.")
                 if (result.channels.isEmpty()) throw ListError("La lista no tiene canales.")
-                writeChannels(file(list.id), result.channels)
-                result.channels
+                // Los que el usuario eliminó por fallar no vuelven aunque la lista los traiga.
+                val gone = removed
+                val keep = if (gone.isEmpty()) result.channels else result.channels.filter { !gone.contains(it.url) }
+                writeChannels(file(list.id), keep)
+                keep
             }
         }
         perList[list.id] = chs
