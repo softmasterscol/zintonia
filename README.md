@@ -35,8 +35,16 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
   `android-app/app/build.gradle.kts` (`zVersion`).
 - Datos del usuario: al abrir por primera vez, `data/WebMigration.kt` lee lo que guardó la versión web
   (listas, canales, favoritos, recientes, formato) y lo pasa a la app nativa. Se hace una sola vez.
-- Listas precargadas (iptv-org, canales abiertos): "Español (prueba)" en equipos nuevos y "Colombia"
-  (`countries/co.m3u`, canales nacionales) en todos los equipos. Cada una se agrega una sola vez: si el usuario la quita, no vuelve.
+- Listas precargadas (canales abiertos): "Español (prueba)" en equipos nuevos; "Colombia"
+  (iptv-org `countries/co.m3u`, canales nacionales), "Free-TV (mundo)" (`Free-TV/IPTV playlist.m3u8`) e
+  "iptv-org (todos)" (`index.m3u`, unos 11.000 canales) en todos los equipos. Cada una se agrega una sola vez:
+  si el usuario la quita, no vuelve.
+- Guía de programación (desde 1.3.0, `data/Epg.kt`): guías XMLTV (.xml o .xml.gz). Vienen dos de Colombia
+  (`iptv-epg.org epg-co.xml.gz`, con los mismos tvg-id de iptv-org, y `epgshare01 epg_ripper_CO1.xml.gz`). Se agregan más desde "Agregar lista": si el enlace es una guía, se guarda
+  como guía. Muestra "Ahora" (con barra de avance) y "Después" en TV en vivo, y "Ahora / Después" en pantalla
+  completa. Los canales se emparejan por tvg-id y, si no, por nombre simplificado y país
+  ("Caracol TV (1080p)" = "Caracol", "Canal RCN" = "RCN"). Se descarga de nuevo cada 12 horas; solo se guardan
+  los programas de las próximas 36 horas. Pruebas en `EpgTest.kt`.
 - Código:
   - `data/` M3U (`M3u.kt`, con `#EXTVLCOPT` y `|User-Agent=` estilo Kodi), búsqueda tolerante (`Search.kt`),
     listas/favoritos/recientes guardados en el equipo (`Repo.kt`), textos (`Text.kt`).

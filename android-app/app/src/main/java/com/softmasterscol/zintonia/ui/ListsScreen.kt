@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.softmasterscol.zintonia.data.Checker
+import com.softmasterscol.zintonia.data.Epg
 import com.softmasterscol.zintonia.data.ListError
 import com.softmasterscol.zintonia.data.M3uList
 import com.softmasterscol.zintonia.data.Repo
@@ -97,15 +98,18 @@ fun ListsScreen() {
         T("${lists.size} ${if (lists.size == 1) "lista" else "listas"}  ·  ${Repo.channels.size} canales", 15, Modifier.padding(bottom = 18.dp), color = Z.Muted2)
         ZButton("Agregar lista", { Nav.go(Screen.Add) }, Modifier.focusRequester(first), primary = true, icon = Icons.Plus)
         Spacer(Modifier.height(18.dp))
-        if (lists.isNotEmpty()) { CheckCard(); Spacer(Modifier.height(14.dp)) }
         if (lists.isEmpty()) {
             T("Aún no tienes listas. Agrega la primera con el enlace de tu proveedor.", 18, color = Z.Muted, maxLines = 2)
+            Spacer(Modifier.height(14.dp))
+            GuideCard()
         } else {
             LazyColumn(
                 Modifier.weight(1f, fill = false).focusRestorer(),
                 contentPadding = PaddingValues(bottom = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                item(key = "revisar") { CheckCard() }
+                item(key = "guia") { GuideCard() }
                 itemsIndexed(lists, key = { _, l -> l.id }) { _, l ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xE61B1638))
@@ -190,6 +194,45 @@ private fun CheckCard() {
     }
 }
 
+/* ---------- Guía de programación ---------- */
+
+@Composable
+private fun GuideCard() {
+    val scope = rememberCoroutineScope()
+    val shape = RoundedCornerShape(16.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).background(Color(0xE61B1638)).border(1.dp, Z.Line, shape).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                T("Guía de programación", 20, weight = FontWeight.Bold)
+                val info = when {
+                    Epg.busy -> "Descargando la guía..."
+                    Epg.sources.isEmpty() -> "Sin guía. Agrégala con \"Agregar lista\" y el enlace .xml o .xml.gz."
+                    Epg.channelCount == 0 -> "La guía aún no se ha descargado."
+                    else -> "${Epg.channelCount} canales con programación  ·  " + ago(Epg.updated)
+                }
+                T(info, 15, color = if (Epg.busy) Z.Lime else Z.Muted2, maxLines = 2)
+            }
+            if (Epg.sources.isNotEmpty()) {
+                Spacer(Modifier.width(12.dp))
+                ZButton(if (Epg.busy) "Actualizando..." else "Actualizar guía", {
+                    scope.launch { Epg.refresh(force = true); Nav.toast("Guía actualizada") }
+                }, height = 46.dp)
+            }
+        }
+        for (u in Epg.sources) {
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                T(u, 13, Modifier.weight(1f), color = Z.Muted3)
+                Spacer(Modifier.width(10.dp))
+                var confirm by remember(u) { mutableStateOf(false) }
+                ZButton(if (confirm) "Confirmar" else "Quitar", {
+                    if (!confirm) confirm = true else scope.launch { Epg.removeSource(u); Nav.toast("Guía quitada") }
+                }, danger = true, height = 40.dp)
+            }
+        }
+    }
+}
+
 /* ---------- Agregar lista ---------- */
 
 @Composable
@@ -215,12 +258,26 @@ fun AddScreen() {
         saving = true
         status = "Descargando la lista, puede tardar unos segundos..."; statusKind = 0
         scope.launch {
+            // Una guía de programación (EPG) se guarda como guía, no como lista.
+            suspend fun saveGuide() {
+                status = "Es una guía de programación. Descargándola..."; statusKind = 0
+                val n = Epg.addSource(u)
+                status = "Guía guardada: programación de $n canales."; statusKind = 2
+                Nav.toast("Guía de programación agregada")
+                delay(1200)
+                Nav.go(Screen.Lists)
+            }
             try {
-                val n = Repo.addList(name.trim(), u)
-                status = "Listo: $n canales cargados."; statusKind = 2
-                Nav.toast("$n canales cargados")
-                delay(900)
-                Nav.go(Screen.Home)
+                if (Epg.isGuideUrl(u)) saveGuide()
+                else try {
+                    val n = Repo.addList(name.trim(), u)
+                    status = "Listo: $n canales cargados."; statusKind = 2
+                    Nav.toast("$n canales cargados")
+                    delay(900)
+                    Nav.go(Screen.Home)
+                } catch (e: ListError) {
+                    if (e.guide) saveGuide() else throw e
+                }
             } catch (e: ListError) {
                 status = e.message ?: "No se pudo cargar la lista."; statusKind = 1
             } catch (e: Exception) {
@@ -232,13 +289,13 @@ fun AddScreen() {
     Row(Modifier.fillMaxSize().padding(start = 20.dp, top = 26.dp, end = 300.dp)) {
         Column(Modifier.width(560.dp)) {
             T("Agregar una lista", 30, weight = FontWeight.Bold, spacing = -0.5f)
-            T("Lista M3U con el enlace de tu proveedor", 15, Modifier.padding(bottom = 18.dp), color = Z.Muted2)
+            T("Lista M3U o guía de programación (EPG)", 15, Modifier.padding(bottom = 18.dp), color = Z.Muted2)
             T("Escribe un nombre y el enlace (URL) de tu lista. Pulsa OK sobre un campo para abrir el teclado.", 17, color = Z.Muted, maxLines = 2, lineHeight = 1.4f)
             Spacer(Modifier.height(18.dp))
             T("Nombre de la lista", 15, Modifier.padding(bottom = 6.dp), color = Z.Muted, weight = FontWeight.SemiBold)
             Field(name, { name = it }, "Mi lista", KeyboardType.Text, nameReq) { runCatching { urlReq.requestFocus() } }
             Spacer(Modifier.height(14.dp))
-            T("Enlace de la lista M3U", 15, Modifier.padding(bottom = 6.dp), color = Z.Muted, weight = FontWeight.SemiBold)
+            T("Enlace de la lista M3U o de la guía", 15, Modifier.padding(bottom = 6.dp), color = Z.Muted, weight = FontWeight.SemiBold)
             Field(url, { url = it }, "http://...", KeyboardType.Uri, urlReq) { runCatching { saveReq.requestFocus() } }
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -258,6 +315,7 @@ fun AddScreen() {
         Column(Modifier.padding(start = 40.dp, top = 100.dp).width(300.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Aside("¿Dónde está el enlace?", "Te lo da tu proveedor. Suele terminar en .m3u o .m3u8.")
             Aside("Varias listas", "Puedes agregar más de una: sus canales se juntan en TV en vivo.")
+            Aside("Guía de programación", "Si el enlace es una guía (.xml o .xml.gz), se guarda como guía y verás qué están dando en cada canal.")
         }
     }
 }

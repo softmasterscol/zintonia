@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.softmasterscol.zintonia.data.Channel
+import com.softmasterscol.zintonia.data.Epg
 import com.softmasterscol.zintonia.data.Repo
 import com.softmasterscol.zintonia.data.Text
 import com.softmasterscol.zintonia.player.ZPlayer
@@ -198,7 +199,8 @@ fun LiveScreen(player: ZPlayer) {
                         ch, playing = player.channel?.url == ch.url,
                         modifier = if (i == target) Modifier.focusRequester(chReq) else Modifier,
                         onFocus = { focusedIdx = i; target = i; Nav.focused = ch },
-                        onClick = { player.playFull(ch, channels, i) }
+                        onClick = { player.playFull(ch, channels, i) },
+                        extra = Epg.nowTitle(ch)
                     )
                 }
             }
@@ -238,12 +240,42 @@ fun LiveScreen(player: ZPlayer) {
                     if (q.isNotEmpty()) Chip(q, Color(0x337C3AED), Z.Soft)
                     if (Repo.isFav(ch.url)) Chip("FAVORITO", Color(0x33FACC15), Z.Yellow)
                 }
+                NowNext(ch)
             }
             Spacer(Modifier.weight(1f))
             Column(Modifier.padding(bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Hints("OK" to "Pantalla completa", "amarillo" to "Favorito")
                 Hints("◀ ▶" to "Grupos / canales", "Atrás" to "Inicio")
             }
+        }
+    }
+}
+
+/** Guía: lo que están dando ahora (con barra de avance) y lo que sigue. */
+@Composable
+private fun NowNext(ch: Channel) {
+    val (cur, next) = Epg.nowNext(ch)
+    if (cur == null && next == null) return
+    Spacer(Modifier.height(14.dp))
+    if (cur != null) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T("AHORA", 12, color = Z.Lime, weight = FontWeight.Bold)
+            Spacer(Modifier.width(8.dp))
+            T(Text.hm(cur.start) + " - " + Text.hm(cur.stop), 13, color = Z.Muted2)
+        }
+        T(cur.title, 18, weight = FontWeight.SemiBold)
+        Spacer(Modifier.height(6.dp))
+        val f = ((Epg.now - cur.start).toFloat() / (cur.stop - cur.start)).coerceIn(0f, 1f)
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Z.Surface3)) {
+            Box(Modifier.fillMaxWidth(f).height(4.dp).background(Z.Lime))
+        }
+    }
+    if (next != null) {
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T("DESPUÉS", 12, color = Z.Muted3, weight = FontWeight.Bold)
+            Spacer(Modifier.width(8.dp))
+            T(Text.hm(next.start) + "  " + next.title, 14, color = Z.Muted)
         }
     }
 }

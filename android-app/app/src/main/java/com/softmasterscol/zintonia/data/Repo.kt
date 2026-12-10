@@ -187,6 +187,10 @@ object Repo {
             res.use { r ->
                 if (!r.isSuccessful) throw ListError("El servidor respondió con el código ${r.code}.")
                 val body = r.body ?: throw ListError("El servidor no envió la lista.")
+                // Una guía de programación (XMLTV) en vez de una lista: lo decimos para guardarla como guía.
+                val head = r.peekBody(2048).bytes()
+                val gz = head.size >= 2 && head[0] == 0x1f.toByte() && head[1] == 0x8b.toByte()
+                if (gz || String(head, Charsets.UTF_8).contains("<tv")) throw ListError("Es una guía de programación, no una lista.", guide = true)
                 val result = try {
                     M3u.parse(body.charStream().buffered(), list.id)
                 } catch (e: IOException) {
@@ -258,7 +262,9 @@ object Repo {
                 w.write(clean(c.url)); w.write("\t")
                 w.write(clean(c.logo)); w.write("\t")
                 w.write(clean(c.ua)); w.write("\t")
-                w.write(clean(c.ref)); w.write("\n")
+                w.write(clean(c.ref)); w.write("\t")
+                w.write(clean(c.tvgId)); w.write("\t")
+                w.write(clean(c.country)); w.write("\n")
             }
         }
         if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
@@ -270,7 +276,8 @@ object Repo {
             for (line in lines) {
                 val p = line.split('\t')
                 if (p.size < 7) continue
-                out.add(Channel(id, p[0], p[1], p[2], p[3], p[4], p[5], p[6]))
+                // Las copias guardadas antes de 1.3.0 no tienen tvg-id ni país.
+                out.add(Channel(id, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p.getOrElse(7) { "" }, p.getOrElse(8) { "" }))
             }
         }
         return out
@@ -318,4 +325,4 @@ object Repo {
     }
 }
 
-class ListError(message: String) : Exception(message)
+class ListError(message: String, val guide: Boolean = false) : Exception(message)

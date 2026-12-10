@@ -58,6 +58,13 @@ object Text {
 
     data class Clock(val time: String, val ampm: String, val date: String)
 
+    /** Hora corta de un programa: "7:30 p. m.". */
+    fun hm(ts: Long): String {
+        val c = Calendar.getInstance().apply { timeInMillis = ts }
+        val k = clock(c)
+        return k.time + " " + k.ampm
+    }
+
     /** Hora y fecha para la barra superior: "7:32" "p. m." "sáb, 3 oct". */
     fun clock(c: Calendar = Calendar.getInstance()): Clock {
         var h = c.get(Calendar.HOUR_OF_DAY)

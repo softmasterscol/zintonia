@@ -49,6 +49,17 @@ class ScreenshotsTest {
         runBlocking { Repo.importLegacyChannels("l1", chs) }
         Repo.applyCheck(chs.map { it.url }, listOf(chs[1].url, chs[3].url))
         Repo.loading = false
+        // Guía de ejemplo: programas para los primeros canales.
+        val now = System.currentTimeMillis()
+        val b = com.softmasterscol.zintonia.data.Epg.Builder(now)
+        for (i in 1..8) {
+            val g = groups[i % groups.size]
+            val id = "C$i.co"
+            b.channel(id, listOf(chs[i - 1].name))
+            b.prog(id, now - 20 * 60000L, now + 40 * 60000L, listOf("Noticias de la mañana", "Fútbol: Millonarios vs Nacional", "La película de la tarde", "Dibujos animados")[i % 4])
+            b.prog(id, now + 40 * 60000L, now + 100 * 60000L, "$g en la noche")
+        }
+        com.softmasterscol.zintonia.data.Epg.apply(b.build())
     }
 
     private fun shot(name: String, player: ZPlayer, setup: () -> Unit) {

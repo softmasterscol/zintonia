@@ -9,7 +9,11 @@ class Channel(
     val url: String,
     val logo: String,
     val ua: String = "",
-    val ref: String = ""
+    val ref: String = "",
+    /** tvg-id de la lista (para emparejar con la guía de programación). */
+    val tvgId: String = "",
+    /** País en minúsculas ("co"), si la lista lo dice. */
+    val country: String = ""
 ) {
     // Índice de búsqueda: se calcula solo la primera vez que se busca.
     val nn: String by lazy(LazyThreadSafetyMode.NONE) { Text.norm(name) }

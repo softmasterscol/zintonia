@@ -48,6 +48,15 @@ object M3u {
 
     fun parse(text: String, listId: String): Result = parse(text.reader().buffered(), listId)
 
+    /** País del canal: tvg-country ("CO", "CO;VE") o la terminación del tvg-id ("Canal1.co@SD"). */
+    internal fun country(tvgCountry: String, tvgId: String): String {
+        val c = tvgCountry.split(';', ',', ' ').firstOrNull { it.length == 2 }
+        if (c != null) return c.lowercase()
+        val id = tvgId.substringBefore('@')
+        val dot = id.lastIndexOf('.')
+        return if (dot > 0 && id.length - dot == 3) id.substring(dot + 1).lowercase() else ""
+    }
+
     fun parse(reader: BufferedReader, listId: String): Result {
         val out = ArrayList<Channel>()
         var cur: Inf? = null
@@ -79,6 +88,7 @@ object M3u {
             if (name.isEmpty()) name = "Canal $n"
             val ua = u.ua.ifEmpty { optUa }.ifEmpty { c?.attrs?.get("user-agent") ?: c?.attrs?.get("http-user-agent") ?: "" }
             val ref = u.ref.ifEmpty { optRef }.ifEmpty { c?.attrs?.get("http-referrer") ?: c?.attrs?.get("referrer") ?: "" }
+            val tvgId = c?.attrs?.get("tvg-id")?.trim() ?: ""
             out.add(
                 Channel(
                     listId = listId,
@@ -88,7 +98,9 @@ object M3u {
                     url = u.url,
                     logo = c?.attrs?.get("tvg-logo") ?: "",
                     ua = ua,
-                    ref = ref
+                    ref = ref,
+                    tvgId = tvgId,
+                    country = country(c?.attrs?.get("tvg-country") ?: "", tvgId)
                 )
             )
             cur = null

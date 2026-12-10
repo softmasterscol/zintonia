@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.softmasterscol.zintonia.data.Epg
 import com.softmasterscol.zintonia.data.Repo
 import com.softmasterscol.zintonia.data.Text
 import com.softmasterscol.zintonia.player.ZPlayer
@@ -226,6 +227,12 @@ private fun Hud(player: ZPlayer) {
                 Spacer(Modifier.height(8.dp))
                 T(ch.name, 34, weight = FontWeight.Bold, spacing = -0.5f)
                 T(ch.group, 17, color = Z.Muted)
+                val (cur, next) = Epg.nowNext(ch)
+                if (cur != null) {
+                    Spacer(Modifier.height(6.dp))
+                    T("Ahora: " + cur.title + "  (" + Text.hm(cur.start) + " - " + Text.hm(cur.stop) + ")", 18, color = Z.Lime, weight = FontWeight.SemiBold)
+                }
+                if (next != null) T("Después: " + Text.hm(next.start) + "  " + next.title, 16, color = Z.Muted2)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Row(verticalAlignment = Alignment.Bottom) {
