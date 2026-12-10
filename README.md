@@ -62,12 +62,19 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
   Por eso la app incluye FFmpeg mediante NextLib (`io.github.anilbeesetti:nextlib-media3ext`): primero usa el
   decodificador del equipo y, si no sabe abrir el formato o falla, usa FFmpeg. Probado en un emulador Android 9
   sin decodificadores MPEG-2/MP2 con segmentos reales de Canal 1 y Caracol HD2.
-- Revisar canales (desde 1.2.0): en "Mis listas", el botón "Revisar ahora" prueba todos los canales (8 a la vez,
-  hasta 8 s cada uno, un segundo intento si falla). Un canal funciona si llega video de verdad: en HLS sigue la lista
-  maestra, la de segmentos y descarga el último segmento. Los que fallan quedan marcados "CAÍDO" y con
-  "Ocultar caídos" desaparecen de TV en vivo, Buscar e Inicio. No se borran: si una revisión posterior los encuentra
-  funcionando, o si se logran ver, vuelven solos. Se guarda en `caidos.dat`. Código: `data/Checker.kt`,
-  pruebas en `CheckerTest.kt` (servidor HTTP de prueba).
+- Revisar canales (desde 1.2.0, más estricto desde 1.4.0): en "Mis listas", "Revisar ahora" prueba todos los canales
+  como lo haría el reproductor (`data/Checker.kt`, pruebas en `CheckerTest.kt`):
+  - HLS: baja la lista maestra, elige la calidad más liviana, baja la lista de segmentos y el último segmento.
+  - Lo que llega debe ser video de verdad (TS con su byte 0x47 cada 188 bytes, MP4/fMP4, AAC, ID3...). Páginas de
+    error con código 200, JSON e imágenes con el video escondido no cuentan (antes bastaba con que llegaran bytes).
+  - Marca el motivo: CAÍDO (no responde o no es video), LENTO (el segmento baja más despacio de lo que dura; los
+    lentos se prueban otra vez de a 2 para no confundir con la descarga de 8 a la vez), CONGELADO (la hora de la
+    lista es vieja y, pedida otra vez, no aparece ningún segmento nuevo), PROTEGIDO (DRM: SAMPLE-AES, Widevine...),
+    NO COMPATIBLE (HEVC/AV1 sin decodificador por hardware en el equipo). AES-128 sí se acepta si la llave baja.
+  - Además, si el reproductor no logra abrir un canal por un error del canal (respuesta del servidor, formato,
+    decodificación; no la red de la casa), lo marca CAÍDO. Si un canal marcado se logra ver, se desmarca solo.
+  - "Ocultar los que fallan" los quita de TV en vivo, Buscar e Inicio. No se borran. Se guarda en `caidos.dat`
+    (enlace y motivo).
 - Solo se empaquetan librerías ARM (armeabi-v7a, arm64-v8a). Para probar en un emulador x86_64:
   `gradlew :app:assembleDebug -PtodasAbi`.
 - La carpeta `android-tv/` (Capacitor) queda solo como referencia; ya no se publica.

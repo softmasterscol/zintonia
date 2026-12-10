@@ -45,8 +45,8 @@ object Repo {
     var loading by mutableStateOf(true)
     var updating by mutableStateOf(false)
 
-    /** Canales que no respondieron en la última revisión (por enlace). */
-    var dead by mutableStateOf<Set<String>>(emptySet()); private set
+    /** Canales que fallaron en la última revisión: enlace -> motivo ("CAÍDO", "LENTO"...). */
+    var dead by mutableStateOf<Map<String, String>>(emptyMap()); private set
     /** Ocultar los canales caídos en TV en vivo, Buscar e Inicio. */
     var hideDead by mutableStateOf(false); private set
     var lastCheck by mutableStateOf(0L); private set
@@ -72,7 +72,13 @@ object Repo {
         recents = readRecents()
         hideDead = prefs.getBoolean("hideDead", false)
         lastCheck = prefs.getLong("lastCheck", 0L)
-        dead = try { deadFile().readLines().filter { it.isNotBlank() }.toHashSet() } catch (e: Exception) { emptySet() }
+        // Una línea por canal: "enlace<TAB>motivo" (antes de 1.4.0 solo el enlace).
+        dead = try {
+            deadFile().readLines().filter { it.isNotBlank() }.associate { l ->
+                val t = l.indexOf('\t')
+                if (t < 0) l to Verdict.DEAD.label else l.substring(0, t) to l.substring(t + 1)
+            }
+        } catch (e: Exception) { emptyMap() }
     }
 
     fun flag(name: String): Boolean = prefs.getBoolean(name, false)
@@ -102,7 +108,9 @@ object Repo {
         (byUrl[r.url] ?: Channel("", r.num, r.name, r.group, r.url, r.logo, r.ua, r.ref)) to r.at
     }
 
-    fun isDead(url: String): Boolean = dead.isNotEmpty() && dead.contains(url)
+    fun isDead(url: String): Boolean = dead.isNotEmpty() && dead.containsKey(url)
+    /** Motivo de la falla ("CAÍDO", "LENTO"...) o "" si funciona. */
+    fun deadLabel(url: String): String = if (dead.isEmpty()) "" else dead[url] ?: ""
 
     /** Todos los canales de todas las listas, aunque estén ocultos por caídos. */
     fun allChannels(): List<Channel> {
@@ -130,10 +138,10 @@ object Repo {
     }
 
     /** Resultado de una revisión: los revisados que fallaron quedan caídos; los que respondieron, no. */
-    fun applyCheck(checked: Collection<String>, failed: Collection<String>) {
-        val d = HashSet(dead)
-        d.removeAll(checked.toSet())
-        d.addAll(failed)
+    fun applyCheck(checked: Collection<String>, failed: Map<String, String>) {
+        val d = HashMap(dead)
+        for (u in checked) d.remove(u)
+        d.putAll(failed)
         dead = d
         lastCheck = System.currentTimeMillis()
         prefs.edit().putLong("lastCheck", lastCheck).apply()
@@ -143,8 +151,16 @@ object Repo {
 
     /** Un canal marcado como caído se pudo ver: vuelve a la lista. */
     fun markAlive(url: String) {
-        if (!dead.contains(url)) return
+        if (!dead.containsKey(url)) return
         dead = dead - url
+        writeDead()
+        if (hideDead) rebuild()
+    }
+
+    /** El reproductor no pudo abrir el canal (error del canal, no de la red): queda como caído. */
+    fun markDead(url: String) {
+        if (dead.containsKey(url)) return
+        dead = dead + (url to Verdict.DEAD.label)
         writeDead()
         if (hideDead) rebuild()
     }
@@ -158,7 +174,7 @@ object Repo {
     private fun deadFile() = File(dir, "caidos.dat")
 
     private fun writeDead() {
-        try { deadFile().writeText(dead.joinToString("\n")) } catch (_: Exception) { }
+        try { deadFile().writeText(dead.entries.joinToString("\n") { it.key + "\t" + it.value }) } catch (_: Exception) { }
     }
 
     fun removeList(id: String) {
@@ -236,7 +252,7 @@ object Repo {
 
     fun rebuild() {
         val full = allChannels()
-        val all = if (hideDead && dead.isNotEmpty()) full.filter { !dead.contains(it.url) } else full
+        val all = if (hideDead && dead.isNotEmpty()) full.filter { !dead.containsKey(it.url) } else full
         val map = HashMap<String, Channel>(full.size * 2)
         for (c in full) if (!map.containsKey(c.url)) map[c.url] = c
         val counts = LinkedHashMap<String, Int>()

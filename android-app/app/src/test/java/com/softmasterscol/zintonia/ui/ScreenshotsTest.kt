@@ -47,7 +47,7 @@ class ScreenshotsTest {
             0, "all"
         )
         runBlocking { Repo.importLegacyChannels("l1", chs) }
-        Repo.applyCheck(chs.map { it.url }, listOf(chs[1].url, chs[3].url))
+        Repo.applyCheck(chs.map { it.url }, mapOf(chs[1].url to "CAÍDO", chs[3].url to "LENTO", chs[6].url to "CONGELADO"))
         Repo.loading = false
         // Guía de ejemplo: programas para los primeros canales.
         val now = System.currentTimeMillis()

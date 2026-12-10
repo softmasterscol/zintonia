@@ -3,7 +3,7 @@
   "id": "zintonia",
   "brand": "SoftmastersCol",
   "type": "app-tv",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "status": "en-desarrollo",
   "platforms": {
     "lg-webos": "mvp",

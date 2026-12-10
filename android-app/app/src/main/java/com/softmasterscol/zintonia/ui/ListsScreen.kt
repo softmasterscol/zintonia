@@ -49,6 +49,7 @@ import com.softmasterscol.zintonia.data.Epg
 import com.softmasterscol.zintonia.data.ListError
 import com.softmasterscol.zintonia.data.M3uList
 import com.softmasterscol.zintonia.data.Repo
+import com.softmasterscol.zintonia.data.Verdict
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -160,12 +161,14 @@ private fun CheckCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 T("Revisar canales", 20, weight = FontWeight.Bold)
-                val dead = Repo.dead.size
+                val dead = Repo.dead
                 val info = when {
-                    Checker.running -> "Probando ${Checker.done} de ${Checker.total}...  Funcionan: ${Checker.alive}  ·  Caídos: ${Checker.failed}"
+                    Checker.running -> "Probando ${Checker.done} de ${Checker.total}...  Funcionan: ${Checker.alive}  ·  Con fallas: ${Checker.failed}" +
+                        Checker.summary().let { if (it.isEmpty()) "" else " ($it)" }
                     Repo.lastCheck > 0 -> "Última revisión ${ago(Repo.lastCheck).removePrefix("actualizada ")}  ·  " +
-                        (if (dead == 0) "todos funcionaban" else "$dead caídos" + if (Repo.hideDead) " (ocultos)" else "")
-                    else -> "Prueba cada canal y marca los que no funcionan. Tarda unos minutos."
+                        (if (dead.isEmpty()) "todos funcionaban" else Checker.summary(dead.values.groupingBy { l -> Verdict.entries.firstOrNull { it.label == l } ?: Verdict.DEAD }.eachCount()) +
+                            if (Repo.hideDead) " (ocultos)" else "")
+                    else -> "Prueba cada canal: que llegue video de verdad, a tiempo y sin congelarse. Tarda unos minutos."
                 }
                 T(info, 15, color = if (Checker.running) Z.Lime else Z.Muted2, maxLines = 2)
             }
@@ -176,12 +179,12 @@ private fun CheckCard() {
                 ZButton("Revisar ahora", {
                     Nav.toast("Revisando canales...")
                     Checker.start { ok, bad, stopped ->
-                        Nav.toast(if (stopped) "Revisión detenida: $ok funcionan, $bad caídos" else "Listo: $ok funcionan, $bad caídos")
+                        Nav.toast((if (stopped) "Revisión detenida: " else "Listo: ") + "$ok funcionan, $bad con fallas")
                     }
                 }, primary = true, height = 46.dp)
             }
             Spacer(Modifier.width(10.dp))
-            ZButton(if (Repo.hideDead) "Mostrar caídos" else "Ocultar caídos", { Repo.toggleHideDead(!Repo.hideDead) }, height = 46.dp)
+            ZButton(if (Repo.hideDead) "Mostrar todos" else "Ocultar los que fallan", { Repo.toggleHideDead(!Repo.hideDead) }, height = 46.dp)
         }
         if (Checker.running && Checker.total > 0) {
             Spacer(Modifier.height(12.dp))

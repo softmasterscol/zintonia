@@ -195,6 +195,7 @@ class ZPlayer(private val ctx: Context) {
         triedOtherType = false
         preferSoftware = false
         attempts = 0
+        lastError = 0
         anamorphic = false
         videoHeight = 0
         useHls = looksHls(ch.url)
@@ -319,8 +320,12 @@ class ZPlayer(private val ctx: Context) {
         }
     }
 
+    /** Último error del reproductor (para saber si el canal está dañado o fue la red). */
+    private var lastError = 0
+
     private fun handleError(e: PlaybackException) {
         val code = e.errorCode
+        lastError = code
         val p = exo
         if (code == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && p != null) {
             p.seekToDefaultPosition()
@@ -359,6 +364,9 @@ class ZPlayer(private val ctx: Context) {
         attempts++
         val max = if (hadPlayed) MAX_AFTER else MAX_FIRST
         if (attempts > max) {
+            // Nunca arrancó y el error es del canal (no de la red de la casa): queda marcado como caído
+            // para el revisor y para "Ocultar los que fallan". Si después sí se ve, se desmarca solo.
+            if (!hadPlayed && lastError in CHANNEL_ERRORS) channel?.let { Repo.markDead(it.url) }
             status = Status.Failed(
                 why + if (hadPlayed) " No se pudo recuperar la señal. Pulsa OK para reintentar o cambia de canal."
                 else " Prueba otro canal o revisa tu lista."
@@ -450,6 +458,23 @@ class ZPlayer(private val ctx: Context) {
     }
 
     companion object {
+        /** Errores que dicen que el canal está mal (respuesta del servidor, formato o decodificación). */
+        private val CHANNEL_ERRORS = setOf(
+            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+            PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+            PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+            PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+            PlaybackException.ERROR_CODE_DRM_UNSPECIFIED,
+            PlaybackException.ERROR_CODE_DRM_SCHEME_UNSUPPORTED
+        )
+
         private const val DEFAULT_UA = "Mozilla/5.0 (Linux; Android) Zintonia/1.0"
         private val DELAYS = longArrayOf(1000, 2000, 4000, 6000, 10000)
         private const val MAX_FIRST = 4      // intentos si el canal nunca arrancó
