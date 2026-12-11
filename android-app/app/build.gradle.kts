@@ -6,7 +6,7 @@ plugins {
 
 // Versión visible (la misma de softmasters.project.json). El código son los minutos desde 1970:
 // siempre sube, así Android acepta instalar encima de la versión anterior (web o nativa).
-val zVersion = "1.6.0"
+val zVersion = "1.6.1"
 val zCode = (System.currentTimeMillis() / 60000L).toInt()
 
 android {

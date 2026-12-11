@@ -39,7 +39,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -209,10 +208,13 @@ fun FullOverlay(player: ZPlayer) {
                         val playing = i == player.index && ch.url == player.channel?.url
                         Row(
                             Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    sel = i
-                                    if (i != player.index || player.failed) player.switchTo(i)
-                                    panel = false
+                                // Toque puro (no "clickable"): así la fila no se vuelve enfocable con el control del TV.
+                                .pointerInput(i) {
+                                    detectTapGestures {
+                                        sel = i
+                                        if (i != player.index || player.failed) player.switchTo(i)
+                                        panel = false
+                                    }
                                 }
                                 .background(if (on) Z.Surface3 else if (playing) Color(0x337C3AED) else Color.Transparent)
                                 .then(if (on) Modifier.border(2.dp, Z.Lime, RoundedCornerShape(12.dp)) else Modifier)

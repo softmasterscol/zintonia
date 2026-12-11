@@ -62,6 +62,8 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
   se toca el canal. Se instala igual por ADB: `herramientas\android_instalar_ultima.bat IP_DEL_RADIO`.
 - Control remoto en pantalla completa: ▲▼ o CH+/CH- = cambiar canal, OK o ▶ = lista de canales (o reintentar si falló),
   ◀ = formato (original, llenar, estirar), números = ir al canal, amarillo = favorito, Atrás = volver a la vista previa o salir.
+- Campos de texto con control remoto (1.6.1): OK abre el teclado; si se cierra el teclado con Atrás, ▲▼ salen del campo
+  (antes las flechas se quedaban atrapadas). Desde el enlace, ▼ va directo a "Guardar lista".
 - Pruebas: `cd android-app && gradlew :app:testReleaseUnitTest` (las mismas de `tests/test-lib.js`).
   Capturas de todas las pantallas sin TV: `gradlew :app:testDebugUnitTest -Pcapturas` (quedan en `android-app/capturas/`).
 - Decodificadores propios (desde 1.1.0): muchos canales nacionales (Canal 1, Capital, Señal Colombia, Citytv,

@@ -35,6 +35,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -334,7 +340,7 @@ fun AddScreen() {
             Field(name, { name = it }, "Mi lista", KeyboardType.Text, nameReq) { runCatching { urlReq.requestFocus() } }
             Spacer(Modifier.height(14.dp))
             T("Enlace de la lista M3U o de la guía", 15, Modifier.padding(bottom = 6.dp), color = Z.Muted, weight = FontWeight.SemiBold)
-            Field(url, { url = it }, "http://...", KeyboardType.Uri, urlReq) { runCatching { saveReq.requestFocus() } }
+            Field(url, { url = it }, "http://...", KeyboardType.Uri, urlReq, down = saveReq) { runCatching { saveReq.requestFocus() } }
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ZButton(if (saving) "Guardando..." else "Guardar lista", { save() }, Modifier.focusRequester(saveReq), primary = true)
@@ -372,7 +378,7 @@ private fun Aside(title: String, text: String) {
  * se abre el teclado. Así las flechas no se quedan atrapadas dentro del campo.
  */
 @Composable
-private fun Field(value: String, onChange: (String) -> Unit, placeholder: String, type: KeyboardType, req: FocusRequester, onDone: () -> Unit) {
+private fun Field(value: String, onChange: (String) -> Unit, placeholder: String, type: KeyboardType, req: FocusRequester, down: FocusRequester? = null, onDone: () -> Unit) {
     var editing by remember { mutableStateOf(false) }
     val edit = remember { FocusRequester() }
     val kb = LocalSoftwareKeyboardController.current
@@ -391,7 +397,18 @@ private fun Field(value: String, onChange: (String) -> Unit, placeholder: String
         LaunchedEffect(Unit) { delay(30); runCatching { edit.requestFocus() }; kb?.show() }
         BasicTextField(
             value, onChange,
-            Modifier.fillMaxWidth().height(56.dp).focusRequester(edit).clip(shape).background(Z.Deep, shape)
+            Modifier.fillMaxWidth().height(56.dp).focusRequester(edit)
+                // Si el teclado se cerró con Atrás, las flechas arriba/abajo salen del campo
+                // en vez de quedarse atrapadas en él.
+                .onPreviewKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) false
+                    else when (e.key) {
+                        Key.DirectionDown -> { finish(); onDone(); true }
+                        Key.DirectionUp -> { finish(); runCatching { req.requestFocus() }; true }
+                        else -> false
+                    }
+                }
+                .clip(shape).background(Z.Deep, shape)
                 .border(3.dp, Z.Lime, shape).padding(horizontal = 16.dp, vertical = 15.dp),
             textStyle = TextStyle(color = Z.Text, fontSize = 19.sp, fontFamily = Inter),
             singleLine = true,
@@ -400,7 +417,8 @@ private fun Field(value: String, onChange: (String) -> Unit, placeholder: String
             keyboardActions = KeyboardActions(onAny = { finish(); onDone() })
         )
     } else {
-        ZCard({ editing = true }, Modifier.fillMaxWidth().height(56.dp).focusRequester(req), shape, bg = Z.Deep, bgFocused = Z.Surface2) {
+        ZCard({ editing = true }, Modifier.fillMaxWidth().height(56.dp).focusRequester(req)
+            .focusProperties { if (down != null) this.down = down }, shape, bg = Z.Deep, bgFocused = Z.Surface2) {
             Box(Modifier.fillMaxSize().border(1.dp, Z.Line, shape).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) T(placeholder, 19, color = Z.Muted3) else T(value, 19)
             }
