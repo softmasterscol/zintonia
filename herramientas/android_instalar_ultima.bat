@@ -4,10 +4,14 @@ setlocal
 REM Zintonia - descarga la ultima version publicada e instala por ADB (red) en un TV box.
 REM No necesita Android Studio: si no hay adb, lo descarga de Google.
 REM Uso: doble clic, o  android_instalar_ultima.bat 192.168.1.155
+REM Desde el Command Center:  android_instalar_ultima.bat 192.168.1.155 auto  (no pregunta nada ni espera teclas)
 
 set "IP=%~1"
-if "%IP%"=="" set /p IP=IP del TV box [Enter = 192.168.1.155]: 
+set "AUTO=%~2"
+if "%IP%"=="" if /i not "%AUTO%"=="auto" set /p IP=IP del TV box [Enter = 192.168.1.155]: 
 if "%IP%"=="" set "IP=192.168.1.155"
+set "PAUSA=pause"
+if /i "%AUTO%"=="auto" set "PAUSA=rem"
 set "DEV=%IP%:5555"
 set "WORK=%LOCALAPPDATA%\Zintonia"
 if not exist "%WORK%" mkdir "%WORK%"
@@ -32,17 +36,30 @@ echo En el TV box debe estar activada la Depuracion ADB (Opciones de desarrollad
 "%ADB%" connect %DEV%
 echo.
 echo Si en el TV aparece "Permitir depuracion", elige PERMITIR y marca "Siempre".
-echo Cuando lo hayas aceptado, pulsa una tecla aqui.
-pause >nul
+echo Esperando el permiso (hasta 90 segundos)...
+set /a TRIES=0
+:esperar
 "%ADB%" -s %DEV% get-state 2>nul | find "device" >nul
-if errorlevel 1 (
+if not errorlevel 1 goto :conectado
+set /a TRIES+=1
+if %TRIES% geq 45 goto :sin_conexion
+ping -n 3 127.0.0.1 >nul
+"%ADB%" connect %DEV% >nul 2>nul
+goto :esperar
+
+:sin_conexion
+(
   echo.
   echo [ERROR] No hay conexion con %DEV%.
   echo  - Revisa que el TV box y este PC esten en la misma red y que la IP sea la correcta.
   echo  - Revisa que la Depuracion ADB este activada y que aceptaste el permiso en el TV.
   "%ADB%" devices
-  pause & exit /b 1
+  %PAUSA%
+  exit /b 1
 )
+
+:conectado
+echo Conectado con %DEV%.
 
 REM 4) Instalar encima (conserva listas y favoritos) y abrir.
 echo Instalando... (puede tardar un minuto)
@@ -61,17 +78,18 @@ if errorlevel 1 (
     echo.
     echo [ERROR] Fallo la instalacion. Copia el mensaje de arriba y mandaselo a Claude.
   )
-  pause & exit /b 1
+  %PAUSA%
+  exit /b 1
 )
 "%ADB%" -s %DEV% shell monkey -p com.softmasterscol.zintonia -c android.intent.category.LEANBACK_LAUNCHER 1 >nul 2>nul
 for /f "tokens=2 delims==" %%v in ('call "%ADB%" -s %DEV% shell dumpsys package com.softmasterscol.zintonia ^| find "versionName"') do echo Version instalada: %%v
 echo.
 echo Listo. Zintonia deberia abrirse en el TV.
-pause
+%PAUSA%
 exit /b 0
 
 :error_descarga
 echo.
 echo [ERROR] No se pudo descargar. Revisa el internet de este PC.
-pause
+%PAUSA%
 exit /b 1

@@ -32,6 +32,8 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
   abierto una vez para que instale Java y el SDK). `herramientas\android_instalar.bat` lo instala por red.
   `herramientas\android_instalar_ultima.bat [IP]` no necesita Android Studio: baja adb de Google si falta, baja el APK
   publicado (release apk-latest), lo instala encima por ADB en red y abre la app.
+  Con `auto` (`android_instalar_ultima.bat 192.168.1.155 auto`) no pregunta nada ni espera teclas: así lo usa el
+  Command Center. Espera hasta 90 s a que se acepte el permiso de depuración en el TV.
 - Mismo applicationId (`com.softmasterscol.zintonia`) y misma firma (`android-tv/firma/debug.keystore`):
   instala encima de la versión web sin desinstalar. versionCode = minutos desde 1970 (siempre sube); versionName en
   `android-app/app/build.gradle.kts` (`zVersion`).
