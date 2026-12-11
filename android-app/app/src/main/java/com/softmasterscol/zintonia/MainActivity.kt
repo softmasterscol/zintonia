@@ -34,10 +34,13 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             // Todo se diseña para una pantalla de 1280 x 720 y se escala a la del televisor.
+            // Se usa el lado que más limita: en pantallas alargadas (radios de carro 1920 x 720,
+            // 1024 x 600) no se corta nada abajo; sobra ancho, y las columnas se estiran.
             val conf = LocalConfiguration.current
             val dm = resources.displayMetrics
             val widthPx = maxOf(dm.widthPixels, (conf.screenWidthDp * dm.density).toInt())
-            val density = Density(widthPx / 1280f, 1f)
+            val heightPx = maxOf(dm.heightPixels, (conf.screenHeightDp * dm.density).toInt())
+            val density = Density(minOf(widthPx / 1280f, heightPx / 720f), 1f)
             CompositionLocalProvider(LocalDensity provides density) {
                 ZintoniaApp(player)
             }

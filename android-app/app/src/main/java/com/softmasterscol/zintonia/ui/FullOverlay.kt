@@ -35,6 +35,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -143,7 +148,32 @@ fun FullOverlay(player: ZPlayer) {
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    // Pantalla táctil (radios de carro, celulares): tocar = lo mismo que OK;
+    // deslizar hacia arriba o abajo = cambiar de canal. Atrás sale como siempre.
+    var dragY by remember { mutableFloatStateOf(0f) }
+    Box(
+        Modifier.fillMaxSize()
+            .pointerInput(Unit) {
+                detectTapGestures {
+                    when {
+                        panel -> panel = false
+                        player.failed -> player.retryNow()
+                        !hud -> showHud()
+                        else -> openPanel()
+                    }
+                }
+            }
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = { dragY = 0f },
+                    onDragEnd = {
+                        if (!panel && kotlin.math.abs(dragY) > 120f) player.zap(if (dragY < 0) 1 else -1)
+                        dragY = 0f
+                    },
+                    onVerticalDrag = { _, dy -> dragY += dy }
+                )
+            }
+    ) {
         // ---- información inferior ----
         AnimatedVisibility(hud && !panel, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
             Hud(player)
@@ -179,6 +209,11 @@ fun FullOverlay(player: ZPlayer) {
                         val playing = i == player.index && ch.url == player.channel?.url
                         Row(
                             Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    sel = i
+                                    if (i != player.index || player.failed) player.switchTo(i)
+                                    panel = false
+                                }
                                 .background(if (on) Z.Surface3 else if (playing) Color(0x337C3AED) else Color.Transparent)
                                 .then(if (on) Modifier.border(2.dp, Z.Lime, RoundedCornerShape(12.dp)) else Modifier)
                                 .padding(horizontal = 10.dp),

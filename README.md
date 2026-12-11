@@ -56,6 +56,10 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
     reconexión automática, vigilancia de imagen congelada (posición y cuadros decodificados) y de carga eterna.
     Sin filtros de video por GPU (el filtro anti-rayas de la versión web era la causa más probable de los canales congelados).
   - `ui/` pantallas en Compose. Todo se diseña a 1280 x 720 y se escala a la pantalla.
+- Radios de carro y pantallas táctiles (desde 1.6.0): la escala usa el lado que más limita (ancho/1280 o alto/720),
+  así en pantallas alargadas como 1920 x 720 o 1024 x 600 no se corta nada. En pantalla completa, tocar = OK
+  (información, lista de canales, reintentar) y deslizar arriba/abajo = cambiar de canal; en la lista de canales
+  se toca el canal. Se instala igual por ADB: `herramientas\android_instalar_ultima.bat IP_DEL_RADIO`.
 - Control remoto en pantalla completa: ▲▼ o CH+/CH- = cambiar canal, OK o ▶ = lista de canales (o reintentar si falló),
   ◀ = formato (original, llenar, estirar), números = ir al canal, amarillo = favorito, Atrás = volver a la vista previa o salir.
 - Pruebas: `cd android-app && gradlew :app:testReleaseUnitTest` (las mismas de `tests/test-lib.js`).
