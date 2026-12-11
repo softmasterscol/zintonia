@@ -29,7 +29,7 @@ Codigo ES5 (sin let/const/flechas/fetch): el navegador de webOS 3 es antiguo.
 - App nativa con Jetpack Compose y Media3/ExoPlayer: el mismo diseño y las mismas funciones de la versión web,
   pero más rápida (sin WebView) y con un solo reproductor para la vista previa y la pantalla completa.
 - `herramientas\android_compilar.bat` corre las pruebas y genera `dist\Zintonia-android.apk` (necesita Android Studio
-  abierto una vez para que instale Java y el SDK). `herramientas\android_instalar.bat` lo instala por red.
+  abierto una vez para que instale Java y el SDK). `herramientas\android_instalar.bat` (botón "Android: instalar por red" del Command Center) instala por red la última versión publicada.
   `herramientas\android_instalar_ultima.bat [IP]` no necesita Android Studio: baja adb de Google si falta, baja el APK
   publicado (release apk-latest), lo instala encima por ADB en red y abre la app.
   Con `auto` (`android_instalar_ultima.bat 192.168.1.155 auto`) no pregunta nada ni espera teclas: así lo usa el

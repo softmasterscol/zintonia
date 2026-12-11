@@ -30,16 +30,8 @@
       "run": "herramientas\\android_compilar.bat"
     },
     {
-      "label": "Android: instalar en TV box por red",
+      "label": "Android: instalar la última versión por red (ADB)",
       "run": "herramientas\\android_instalar.bat"
-    },
-    {
-      "label": "Android: instalar la última versión en el TV box del cuarto (192.168.1.155)",
-      "run": "herramientas\\android_instalar_ultima.bat 192.168.1.155 auto"
-    },
-    {
-      "label": "Android: instalar la última versión en otro TV box (pide la IP)",
-      "run": "herramientas\\android_instalar_ultima.bat"
     }
   ],
   "reminders": [
